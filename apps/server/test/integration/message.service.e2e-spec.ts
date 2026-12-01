@@ -1,3 +1,4 @@
+import { joinWithInvite } from "../utils/invite-helpers";
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';
 import { INestApplication } from '@nestjs/common';
 import * as argon2 from 'argon2';
@@ -90,7 +91,7 @@ describe('Message Service Integration', () => {
     );
 
     // Add taggedUser as member so mention resolves
-    await memberService.join(server.id, taggedUser.id);
+    await joinWithInvite(app, server.id, owner.id, taggedUser.id);
 
     const channel = await channelService.create(
       server.id,

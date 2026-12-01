@@ -1,3 +1,5 @@
+import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe";
+import { resourceIdSchema, paginationSchema } from "@bridge/types";
 import { Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
 import { AuditLogService } from "./audit.service";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
@@ -12,9 +14,9 @@ export class AuditLogController {
   async list(
     @Param("serverId") serverId: string,
     @CurrentUser("id") userId: string,
-    @Query("cursor") cursor?: string,
-    @Query("take") take?: string,
+    @Query("cursor", new ZodValidationPipe(resourceIdSchema.optional())) cursor?: string,
+    @Query("take", new ZodValidationPipe(paginationSchema.shape.take.default(50))) take?: number,
   ) {
-    return this.auditLogService.list(serverId, userId, cursor, take ? parseInt(take, 10) : undefined);
+    return this.auditLogService.list(serverId, userId, cursor, take);
   }
 }

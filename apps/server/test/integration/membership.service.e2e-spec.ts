@@ -1,3 +1,4 @@
+import { joinWithInvite } from "../utils/invite-helpers";
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';
 import { INestApplication, ForbiddenException } from '@nestjs/common';
 import * as argon2 from 'argon2';
@@ -35,7 +36,7 @@ describe('Membership Service Integration', () => {
     });
 
     const server = await serverService.create(
-      { name: 'Community Hub', visibility: 'private' },
+      { name: 'Community Hub', visibility: 'public' },
       owner.id
     );
 
@@ -80,7 +81,7 @@ describe('Membership Service Integration', () => {
       },
     });
 
-    await memberService.join(server.id, memberUser.id);
+    await joinWithInvite(app, server.id, owner.id, memberUser.id);
 
     // Leave server
     await memberService.leave(server.id, memberUser.id);
@@ -122,8 +123,8 @@ describe('Membership Service Integration', () => {
       },
     });
 
-    await memberService.join(server.id, member1.id);
-    await memberService.join(server.id, member2.id);
+    await joinWithInvite(app, server.id, owner.id, member1.id);
+    await joinWithInvite(app, server.id, owner.id, member2.id);
 
     // member1 (role MEMBER) tries to kick member2
     await expect(

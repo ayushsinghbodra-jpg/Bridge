@@ -12,7 +12,7 @@ import { JwtService } from "@nestjs/jwt";
 import type { Server, Socket } from "socket.io";
 import { DmService } from "./dm.service";
 import { PrismaService } from "../../prisma/prisma.service";
-import { sendDmSchema, editDmSchema } from "@bridge/types";
+import { sendDmSchema, editDmSchema, socketPayloadSchemas } from "@bridge/types";
 
 @WebSocketGateway({
   cors: {
@@ -25,7 +25,25 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer() server!: Server;
   private readonly logger = new Logger(DmGateway.name);
   private socketToUser = new Map<string, string>();
-  private userToSocket = new Map<string, string>();
+  private userToSocket = new Map<string, Set<string>>();
+
+  private valid(client: Socket, event: keyof typeof socketPayloadSchemas, value: unknown): boolean {
+    if (socketPayloadSchemas[event].safeParse(value).success) return true;
+    client.emit("error", { message: "Invalid socket payload", event });
+    return false;
+  }
+
+  private async canAccess(client: Socket, conversationId: string): Promise<boolean> {
+    const userId = this.getUserId(client);
+    if (!userId) return false;
+    const participant = await this.prisma.conversationParticipant.findUnique({
+      where: { conversationId_userId: { conversationId, userId } },
+    });
+    if (participant) return true;
+    await client.leave(`conversation:${conversationId}`);
+    client.emit("error", { message: "Conversation access denied" });
+    return false;
+  }
 
   constructor(
     private readonly jwtService: JwtService,
@@ -55,7 +73,9 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
       }
 
       this.socketToUser.set(client.id, user.id);
-      this.userToSocket.set(user.id, client.id);
+      const connections = this.userToSocket.get(user.id) ?? new Set<string>();
+      connections.add(client.id);
+      this.userToSocket.set(user.id, connections);
       this.logger.log(`DM socket connected: ${user.id}`);
     } catch {
       client.disconnect();
@@ -65,7 +85,9 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
   handleDisconnect(client: Socket) {
     const userId = this.socketToUser.get(client.id);
     if (userId) {
-      this.userToSocket.delete(userId);
+      const connections = this.userToSocket.get(userId);
+      connections?.delete(client.id);
+      if (!connections?.size) this.userToSocket.delete(userId);
       this.socketToUser.delete(client.id);
     }
   }
@@ -79,6 +101,8 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { conversationId: string },
   ) {
+    if (!this.valid(client, "conversation:join", data)) return;
+    if (!(await this.canAccess(client, data.conversationId))) return;
     const userId = this.getUserId(client);
     if (!userId) return;
 
@@ -95,6 +119,8 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { conversationId: string },
   ) {
+    if (!this.valid(client, "conversation:leave", data)) return;
+    if (!(await this.canAccess(client, data.conversationId))) return;
     await client.leave(`conversation:${data.conversationId}`);
   }
 
@@ -103,6 +129,8 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { conversationId: string; content: string; replyToId?: string },
   ) {
+    if (!this.valid(client, "dm:send", data)) return;
+    if (!(await this.canAccess(client, data.conversationId))) return;
     const userId = this.getUserId(client);
     if (!userId) return;
 
@@ -131,6 +159,8 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { conversationId: string; messageId: string; content: string },
   ) {
+    if (!this.valid(client, "dm:edit", data)) return;
+    if (!(await this.canAccess(client, data.conversationId))) return;
     const userId = this.getUserId(client);
     if (!userId) return;
 
@@ -159,6 +189,8 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { conversationId: string; messageId: string },
   ) {
+    if (!this.valid(client, "dm:delete", data)) return;
+    if (!(await this.canAccess(client, data.conversationId))) return;
     const userId = this.getUserId(client);
     if (!userId) return;
 
@@ -175,10 +207,12 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   @SubscribeMessage("dm:typing:start")
-  handleTypingStart(
+  async handleTypingStart(
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { conversationId: string },
   ) {
+    if (!this.valid(client, "dm:typing:start", data)) return;
+    if (!(await this.canAccess(client, data.conversationId))) return;
     const userId = this.getUserId(client);
     if (!userId) return;
     client.to(`conversation:${data.conversationId}`).emit("dm:typing:start", {
@@ -188,10 +222,12 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   @SubscribeMessage("dm:typing:stop")
-  handleTypingStop(
+  async handleTypingStop(
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { conversationId: string },
   ) {
+    if (!this.valid(client, "dm:typing:stop", data)) return;
+    if (!(await this.canAccess(client, data.conversationId))) return;
     const userId = this.getUserId(client);
     if (!userId) return;
     client.to(`conversation:${data.conversationId}`).emit("dm:typing:stop", {
@@ -205,6 +241,8 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { conversationId: string },
   ) {
+    if (!this.valid(client, "dm:read", data)) return;
+    if (!(await this.canAccess(client, data.conversationId))) return;
     const userId = this.getUserId(client);
     if (!userId) return;
 

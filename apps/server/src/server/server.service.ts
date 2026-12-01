@@ -7,6 +7,7 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { AnalyticsService } from "../analytics/analytics.service";
 import { AuditLogService } from "../audit/audit.service";
+import { accessRevocations } from "../common/access-revocations";
 import type { CreateServerDto, UpdateServerDto } from "@bridge/types";
 import type { ServerResponse } from "@bridge/types";
 
@@ -149,6 +150,7 @@ export class ServerService {
     }
 
     await this.prisma.server.delete({ where: { id: serverId } });
+    await accessRevocations.revoke(serverId);
   }
 
   async transferOwnership(serverId: string, currentOwnerId: string, newOwnerId: string) {
@@ -179,6 +181,9 @@ export class ServerService {
         data: { role: "ADMIN" },
       }),
     ]);
+
+    await accessRevocations.revoke(serverId, currentOwnerId);
+    await accessRevocations.revoke(serverId, newOwnerId);
 
     this.analytics.track("ownership_transferred", {
       userId: currentOwnerId,

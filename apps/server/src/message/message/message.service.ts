@@ -104,6 +104,7 @@ async send(channelId: string, authorId: string, content: string, replyToId?: str
       include: { author: { select: { id: true, username: true, displayName: true, avatarUrl: true } } },
     });
     if (!message) throw new NotFoundException("Message not found");
+    await this.membership.assertMemberForChannel(message.channelId, userId);
     if (message.authorId !== userId) throw new ForbiddenException("You can only edit your own messages");
 
     const updated = await this.prisma.message.update({
@@ -121,7 +122,13 @@ async send(channelId: string, authorId: string, content: string, replyToId?: str
   async delete(messageId: string, userId: string): Promise<void> {
     const message = await this.prisma.message.findUnique({ where: { id: messageId } });
     if (!message) throw new NotFoundException("Message not found");
-    if (message.authorId !== userId) throw new ForbiddenException("You can only delete your own messages");
+    const serverId = await this.membership.assertMemberForChannel(message.channelId, userId);
+    if (message.authorId !== userId) {
+      const member = await this.prisma.member.findUnique({ where: { userId_serverId: { userId, serverId } } });
+      if (!member || !["OWNER", "ADMIN", "MODERATOR"].includes(member.role)) {
+        throw new ForbiddenException("Only the author or a moderator can delete this message");
+      }
+    }
 
     await this.prisma.message.update({
       where: { id: messageId },

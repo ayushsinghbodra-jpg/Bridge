@@ -9,3 +9,4 @@ export * from './pinning';
 export * from './emoji';
 export * from './audit';
 export * from './dm';
+export * from "./socket";

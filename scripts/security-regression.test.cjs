@@ -1,0 +1,214 @@
+/* Offline handler unit tests. Nest decorators and transport are explicit test doubles.
+ * These execute production TypeScript handlers and real Zod schemas, but DO NOT
+ * verify Nest DI, pipes, Socket.IO room delivery, Prisma queries or transactions.
+ * Run: node scripts/security-regression.test.cjs
+ * Compare before: BRIDGE_SECURITY_SOURCE_DIR=/tmp/bridge-before node scripts/security-regression.test.cjs
+ */
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const ts = require('typescript');
+const root = path.resolve(__dirname, '..');
+const cache = new Map();
+const noopDecorator = () => () => {};
+const httpErrors = Object.fromEntries(['ForbiddenException', 'NotFoundException', 'BadRequestException'].map(name => [name, class extends Error {}]));
+const framework = new Proxy({ ...httpErrors, Logger: class { log() {} warn() {} error() {} } }, { get: (object, key) => object[key] ?? noopDecorator });
+function load(relative, useBefore = true) {
+  const filename = path.resolve(root, relative);
+  const key = filename + useBefore;
+  if (cache.has(key)) return cache.get(key).exports;
+  const source = process.env.BRIDGE_SECURITY_SOURCE_DIR && useBefore
+    ? fs.readFileSync(path.join(process.env.BRIDGE_SECURITY_SOURCE_DIR, path.relative(root, filename)), 'utf8')
+    : fs.readFileSync(filename, 'utf8');
+  const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, experimentalDecorators: true, emitDecoratorMetadata: true } }).outputText;
+  const mod = { exports: {} };
+  cache.set(key, mod);
+  const localRequire = name => {
+    if (name.startsWith('@nestjs/')) return framework;
+    if (name === '@bridge/types') return load('packages/types/src/socket.ts', false);
+    if (name === 'zod' || name.startsWith('node:')) return require(name);
+    if (name.endsWith('access-revocations')) return load('apps/server/src/common/access-revocations.ts', false);
+    if (/\/(prisma|analytics|membership|mention|audit)\.service$/.test(name) || (name === './message.service' || name === './dm.service')) return new Proxy({}, { get: () => class {} });
+    if (name.startsWith('.')) return load(path.relative(root, path.resolve(path.dirname(filename), name + '.ts')), false);
+    throw new Error('Unexpected dependency in isolated unit harness: ' + name);
+  };
+  new Function('require', 'module', 'exports', compiled)(localRequire, mod, mod.exports);
+  return mod.exports;
+}
+const channelId = 'cl000000000000000000000001';
+const userId = 'cl000000000000000000000002';
+const otherId = 'cl000000000000000000000003';
+const messageId = 'cl000000000000000000000004';
+const calls = () => {
+  const values = [];
+  return Object.assign((...args) => { values.push(args); }, { values });
+};
+async function fixture(member = false, type = 'TEXT') {
+  const { ChatGateway } = load('apps/server/src/message/message/chat.gateway.ts');
+  const emitted = calls();
+  const prisma = {
+    user: { findUnique: async () => ({ id: userId, username: 'alice', displayName: null }) },
+    channel: { findUnique: async () => ({ id: channelId, serverId: 'server', type }) },
+    member: { findUnique: async () => member ? { role: 'MEMBER' } : null },
+    message: { findUnique: async () => ({ id: messageId, channelId }) },
+  };
+  const client = { id: 'socket-1', handshake: { auth: { token: 'token' } }, join: calls(), leave: calls(), emit: calls(), disconnect: calls(), to: calls() };
+  client.to = Object.assign(() => ({ emit: emitted }), { values: [] });
+  const service = { edit: async () => ({ id: messageId, channelId }), delete: async () => {} };
+  const gateway = new ChatGateway({ verify: () => ({ sub: userId }) }, service, prisma);
+  const destinations = [];
+  gateway.server = { to: room => { destinations.push(room); return { emit: emitted }; } };
+  await gateway.handleConnection(client);
+  return { gateway, client, prisma, emitted, destinations };
+}
+function cleanup(gateway) { gateway.onModuleDestroy?.(); }
+
+test('nonmember cannot subscribe to text messages', async () => {
+  const f = await fixture();
+  try { await f.gateway.handleJoinChannel(f.client, { channelId }); assert.equal(f.client.join.values.length, 0); } finally { cleanup(f.gateway); }
+});
+test('nonmember cannot inject typing', async () => {
+  const f = await fixture();
+  try { await f.gateway.handleTypingStart(f.client, { channelId }); assert.equal(f.emitted.values.length, 0); } finally { cleanup(f.gateway); }
+});
+test('nonmember cannot join voice', async () => {
+  const f = await fixture(false, 'VOICE');
+  try { await f.gateway.handleVoiceJoin(f.client, { channelId }); assert.equal(f.client.join.values.length, 0); } finally { cleanup(f.gateway); }
+});
+test('nonmember cannot inspect voice state', async () => {
+  const f = await fixture(false, 'VOICE');
+  try { await f.gateway.handleVoiceGet(f.client, { channelId }); assert.equal(f.client.emit.values.filter(([event]) => event === 'voice:state').length, 0); } finally { cleanup(f.gateway); }
+});
+test('nonmember cannot send screen-share notifications', async () => {
+  const f = await fixture(false, 'VOICE');
+  try { await f.gateway.handleScreenShareStarted(f.client, { channelId }); assert.equal(f.emitted.values.length, 0); } finally { cleanup(f.gateway); }
+});
+test('offer requires both peers in the same authorized voice room', async () => {
+  const f = await fixture(true, 'VOICE');
+  try {
+    f.prisma.user.findUnique = async () => ({ id: otherId, username: 'bob', displayName: null });
+    await f.gateway.handleConnection({ ...f.client, id: 'socket-2' });
+    await f.gateway.handleRtcOffer(f.client, { channelId, targetUserId: otherId, offer: { type: 'offer', sdp: 'sdp' } });
+    assert.equal(f.destinations.length, 0);
+  } finally { cleanup(f.gateway); }
+});
+test('editing routes to the stored channel, not a forged channel ID', async () => {
+  const f = await fixture(true);
+  try {
+    await f.gateway.handleEditMessage(f.client, { channelId: 'cl000000000000000000000099', messageId, content: 'edit' });
+    assert.deepEqual(f.destinations, [`channel:${channelId}`]);
+  } finally { cleanup(f.gateway); }
+});
+test('malformed channel IDs are rejected before room joins', async () => {
+  const f = await fixture(true);
+  try { await f.gateway.handleJoinChannel(f.client, { channelId: '../bad' }); assert.equal(f.client.join.values.length, 0); } finally { cleanup(f.gateway); }
+});
+test('members can still join authorized channels', async () => {
+  const f = await fixture(true);
+  try { await f.gateway.handleJoinChannel(f.client, { channelId }); assert.deepEqual(f.client.join.values, [[`channel:${channelId}`]]); } finally { cleanup(f.gateway); }
+});
+test('revoking access evicts every tab before acknowledgement', async () => {
+  const f = await fixture(true);
+  try {
+    const second = { ...f.client, id: 'socket-2', leave: calls() };
+    await f.gateway.handleConnection(second);
+    await f.gateway.handleJoinChannel(f.client, { channelId });
+    await f.gateway.handleJoinChannel(second, { channelId });
+    const { accessRevocations } = load('apps/server/src/common/access-revocations.ts', false);
+    await accessRevocations.revoke('server', userId);
+    assert.ok(f.client.leave.values.some(([room]) => room === `channel:${channelId}`));
+    assert.ok(second.leave.values.some(([room]) => room === `channel:${channelId}`));
+  } finally { cleanup(f.gateway); }
+});
+test('closing one tab does not lose the remaining tab during revocation', async () => {
+  const f = await fixture(true);
+  try {
+    const second = { ...f.client, id: 'socket-2', leave: calls() };
+    await f.gateway.handleConnection(second);
+    await f.gateway.handleJoinChannel(second, { channelId });
+    f.gateway.handleDisconnect(f.client);
+    const { accessRevocations } = load('apps/server/src/common/access-revocations.ts', false);
+    await accessRevocations.revoke('server', userId);
+    assert.ok(second.leave.values.some(([room]) => room === `channel:${channelId}`));
+  } finally { cleanup(f.gateway); }
+});
+test('only VOICE channels accept voice participation', async () => {
+  const f = await fixture(true, 'TEXT');
+  try { await f.gateway.handleVoiceJoin(f.client, { channelId }); assert.equal(f.client.join.values.length, 0); } finally { cleanup(f.gateway); }
+});
+
+async function messageFixture({ member = true, author = userId, role = 'MEMBER' } = {}) {
+  const { MessageService } = load('apps/server/src/message/message/message.service.ts');
+  const updates = calls();
+  const prisma = {
+    message: {
+      findUnique: async () => ({ id: messageId, channelId, authorId: author }),
+      update: async (...args) => { updates(...args); return { id: messageId, channelId, content: 'edit', replyTo: null, editedAt: new Date(), deleted: false, createdAt: new Date(), author: { id: author } }; },
+    },
+    member: { findUnique: async () => member ? { role } : null },
+  };
+  const membership = { assertMemberForChannel: async () => { if (!member) throw new Error('Membership denied'); return 'server'; } };
+  const service = new MessageService(prisma, { track() {} }, membership, {});
+  return { service, updates };
+}
+test('removed authors cannot edit old messages', async () => {
+  const f = await messageFixture({ member: false });
+  await assert.rejects(f.service.edit(messageId, userId, 'edit'));
+  assert.equal(f.updates.values.length, 0);
+});
+test('removed authors cannot delete old messages', async () => {
+  const f = await messageFixture({ member: false });
+  await assert.rejects(f.service.delete(messageId, userId));
+  assert.equal(f.updates.values.length, 0);
+});
+test('current moderators may delete another member\'s message', async () => {
+  const f = await messageFixture({ author: otherId, role: 'MODERATOR' });
+  await f.service.delete(messageId, userId);
+  assert.equal(f.updates.values.length, 1);
+});
+test('ordinary members cannot delete another member\'s message', async () => {
+  const f = await messageFixture({ author: otherId });
+  await assert.rejects(f.service.delete(messageId, userId));
+  assert.equal(f.updates.values.length, 0);
+});
+
+test('socket schemas bound content, IDs, descriptions and pagination', () => {
+  const { socketPayloadSchemas: schemas, paginationSchema } = load('packages/types/src/socket.ts', false);
+  assert.equal(schemas['message:send'].safeParse({ channelId, content: '' }).success, false);
+  assert.equal(schemas['message:send'].safeParse({ channelId, content: 'a'.repeat(4001) }).success, false);
+  assert.equal(schemas['message:send'].safeParse({ channelId, content: 'ok' }).success, true);
+  assert.equal(schemas['dm:read'].safeParse({ conversationId: 'bad' }).success, false);
+  assert.equal(schemas['rtc:offer'].safeParse({ channelId, targetUserId: otherId, offer: { type: 'answer', sdp: 'x' } }).success, false);
+  for (const take of ['0', '-1', '101', 'NaN', '2.5', '1junk']) assert.equal(paginationSchema.safeParse({ take }).success, false, take);
+  assert.deepEqual(paginationSchema.parse({ take: '100' }), { take: 100 });
+});
+
+async function memberFixture() {
+  const { MemberService } = load('apps/server/src/server/member.service.ts');
+  const creates = calls();
+  const prisma = {
+    server: { findUnique: async () => ({ id: 'server', visibility: 'PRIVATE', ownerId: otherId }) },
+    member: { findUnique: async () => null, create: async () => { creates(); return { id: 'member', joinedAt: new Date(), user: {} }; } },
+  };
+  return { service: new MemberService(prisma, { track() {} }, { log() {} }, {}), creates };
+}
+test('private servers cannot be joined without an invite', async () => {
+  const f = await memberFixture();
+  await assert.rejects(f.service.join('server', userId));
+  assert.equal(f.creates.values.length, 0);
+});
+
+test('DM typing requires current participation', async () => {
+  const { DmGateway } = load('apps/server/src/dm/dm/dm.gateway.ts');
+  const events = calls();
+  const prisma = {
+    user: { findUnique: async () => ({ id: userId }) },
+    conversationParticipant: { findUnique: async () => null },
+  };
+  const client = { id: 'dm-socket', handshake: { auth: { token: 'token' } }, emit: calls(), leave: calls(), disconnect: calls(), to: () => ({ emit: events }) };
+  const gateway = new DmGateway({ verify: () => ({ sub: userId }) }, {}, prisma);
+  await gateway.handleConnection(client);
+  await gateway.handleTypingStart(client, { conversationId: channelId });
+  assert.equal(events.values.length, 0);
+});

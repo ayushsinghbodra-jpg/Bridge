@@ -1,3 +1,4 @@
+import { resourceIdSchema, paginationSchema } from "@bridge/types";
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from "@nestjs/common";
 import { MessageService } from "./message.service";
 import { JwtAuthGuard } from "../../auth/guards/jwt-auth.guard";
@@ -24,10 +25,10 @@ export class MessageController {
   async list(
     @Param("channelId") channelId: string,
     @CurrentUser("id") userId: string,
-    @Query("cursor") cursor?: string,
-    @Query("take") take?: string,
+    @Query("cursor", new ZodValidationPipe(resourceIdSchema.optional())) cursor?: string,
+    @Query("take", new ZodValidationPipe(paginationSchema.shape.take.default(50))) take?: number,
   ) {
-    return this.messageService.list(channelId, userId, cursor, take ? parseInt(take, 10) : 50);
+    return this.messageService.list(channelId, userId, cursor, take);
   }
 
   @Patch(":messageId")

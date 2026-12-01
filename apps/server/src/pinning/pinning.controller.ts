@@ -1,3 +1,5 @@
+import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe";
+import { resourceIdSchema, paginationSchema } from "@bridge/types";
 import { Controller, Get, Post, Delete, Body, Param, Query, UseGuards } from "@nestjs/common";
 import { PinningService } from "./pinning.service";
 import { ChatGateway } from "../message/message/chat.gateway";
@@ -38,9 +40,9 @@ export class PinningController {
   async listPins(
     @Param("channelId") channelId: string,
     @CurrentUser("id") userId: string,
-    @Query("cursor") cursor?: string,
-    @Query("take") take?: string,
+    @Query("cursor", new ZodValidationPipe(resourceIdSchema.optional())) cursor?: string,
+    @Query("take", new ZodValidationPipe(paginationSchema.shape.take.default(50))) take?: number,
   ) {
-    return this.pinningService.listPinned(channelId, userId, cursor, take ? parseInt(take, 10) : undefined);
+    return this.pinningService.listPinned(channelId, userId, cursor, take);
   }
 }
