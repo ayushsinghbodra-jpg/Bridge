@@ -41,7 +41,7 @@ export class PinningController {
     @Param("channelId") channelId: string,
     @CurrentUser("id") userId: string,
     @Query("cursor", new ZodValidationPipe(resourceIdSchema.optional())) cursor?: string,
-    @Query("take", new ZodValidationPipe(paginationSchema.shape.take.default(50))) take?: number,
+    @Query("take", new ZodValidationPipe(paginationSchema.shape.take.default(20))) take?: number,
   ) {
     return this.pinningService.listPinned(channelId, userId, cursor, take);
   }

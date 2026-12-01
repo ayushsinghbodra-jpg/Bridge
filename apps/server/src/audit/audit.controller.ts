@@ -15,7 +15,7 @@ export class AuditLogController {
     @Param("serverId") serverId: string,
     @CurrentUser("id") userId: string,
     @Query("cursor", new ZodValidationPipe(resourceIdSchema.optional())) cursor?: string,
-    @Query("take", new ZodValidationPipe(paginationSchema.shape.take.default(50))) take?: number,
+    @Query("take", new ZodValidationPipe(paginationSchema.shape.take.default(20))) take?: number,
   ) {
     return this.auditLogService.list(serverId, userId, cursor, take);
   }
