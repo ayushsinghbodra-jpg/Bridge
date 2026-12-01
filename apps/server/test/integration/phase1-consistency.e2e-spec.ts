@@ -29,6 +29,22 @@ describe('Phase 1 transactional consistency', () => {
     channelId = (await testDb.channel.findFirstOrThrow({ where: { serverId } })).id;
   });
 
+  it('supports reply, pin, emoji and audit objects restored to migration history', async () => {
+    const messages = app.get(MessageService);
+    const original = await messages.send(channelId, ownerId, 'Original');
+    const reply = await messages.send(channelId, ownerId, 'Reply', original.id);
+    expect(reply.replyTo?.id).toBe(original.id);
+    await expect(testDb.pinnedMessage.create({ data: {
+      messageId: original.id, channelId, serverId, pinnedBy: ownerId,
+    } })).resolves.toHaveProperty('messageId', original.id);
+    await expect(testDb.customEmoji.create({ data: {
+      serverId, name: 'test_emoji', imageUrl: 'https://example.test/emoji.png', uploaderId: ownerId,
+    } })).resolves.toHaveProperty('name', 'test_emoji');
+    await expect(testDb.auditLog.create({ data: {
+      serverId, actorId: ownerId, action: 'SERVER_UPDATED', metadata: { source: 'migration-test' },
+    } })).resolves.toHaveProperty('action', 'SERVER_UPDATED');
+  });
+
   it('allows exactly one concurrent claimant of a single-use invitation', async () => {
     const invites = app.get(InviteService);
     const invite = await invites.create(serverId, { maxUses: 1 }, ownerId);
