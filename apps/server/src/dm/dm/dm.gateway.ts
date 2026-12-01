@@ -12,6 +12,7 @@ import { JwtService } from "@nestjs/jwt";
 import type { Server, Socket } from "socket.io";
 import { DmService } from "./dm.service";
 import { PrismaService } from "../../prisma/prisma.service";
+import { conversationRevocations } from "../../common/access-revocations";
 import { sendDmSchema, editDmSchema, socketPayloadSchemas } from "@bridge/types";
 
 @WebSocketGateway({
@@ -26,6 +27,37 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(DmGateway.name);
   private socketToUser = new Map<string, string>();
   private userToSocket = new Map<string, Set<string>>();
+  private clients = new Map<string, Socket>();
+  private pendingAccess = new Map<string, Promise<void>>();
+  private unsubscribeRevocations = conversationRevocations.subscribe((conversationId, userId) =>
+    this.revokeConversationAccess(conversationId, userId));
+
+  onModuleDestroy() {
+    this.unsubscribeRevocations();
+  }
+
+  private withAccessLock<T>(userId: string, operation: () => Promise<T>): Promise<T> {
+    const previous = this.pendingAccess.get(userId) ?? Promise.resolve();
+    const result = previous.catch(() => undefined).then(operation);
+    const settled = result.then(() => undefined, () => undefined);
+    this.pendingAccess.set(userId, settled);
+    void settled.then(() => {
+      if (this.pendingAccess.get(userId) === settled) this.pendingAccess.delete(userId);
+    });
+    return result;
+  }
+
+  private async revokeConversationAccess(conversationId: string, userId?: string) {
+    const users = userId ? [userId] : [...this.userToSocket.keys()];
+    await Promise.all(users.map((id) => this.withAccessLock(id, async () => {
+      for (const socketId of this.userToSocket.get(id) ?? []) {
+        const client = this.clients.get(socketId);
+        if (!client) continue;
+        await client.leave(`conversation:${conversationId}`);
+        client.emit("conversation:removed", { conversationId });
+      }
+    })));
+  }
 
   private valid(client: Socket, event: keyof typeof socketPayloadSchemas, value: unknown): boolean {
     if (socketPayloadSchemas[event].safeParse(value).success) return true;
@@ -76,6 +108,7 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
       const connections = this.userToSocket.get(user.id) ?? new Set<string>();
       connections.add(client.id);
       this.userToSocket.set(user.id, connections);
+      this.clients.set(client.id, client);
       this.logger.log(`DM socket connected: ${user.id}`);
     } catch {
       client.disconnect();
@@ -89,6 +122,7 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
       connections?.delete(client.id);
       if (!connections?.size) this.userToSocket.delete(userId);
       this.socketToUser.delete(client.id);
+      this.clients.delete(client.id);
     }
   }
 
@@ -102,16 +136,13 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @MessageBody() data: { conversationId: string },
   ) {
     if (!this.valid(client, "conversation:join", data)) return;
-    if (!(await this.canAccess(client, data.conversationId))) return;
     const userId = this.getUserId(client);
     if (!userId) return;
-
-    const participant = await this.prisma.conversationParticipant.findUnique({
-      where: { conversationId_userId: { conversationId: data.conversationId, userId } },
+    await this.withAccessLock(userId, async () => {
+      if (await this.canAccess(client, data.conversationId)) {
+        await client.join(`conversation:${data.conversationId}`);
+      }
     });
-    if (!participant) return;
-
-    await client.join(`conversation:${data.conversationId}`);
   }
 
   @SubscribeMessage("conversation:leave")

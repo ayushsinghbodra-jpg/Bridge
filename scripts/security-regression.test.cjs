@@ -211,6 +211,7 @@ test('DM typing requires current participation', async () => {
   await gateway.handleConnection(client);
   await gateway.handleTypingStart(client, { conversationId: channelId });
   assert.equal(events.values.length, 0);
+  cleanup(gateway);
 });
 
 function transactionFixture({ mentionFailure = false, analyticsFailure = false } = {}) {
@@ -298,4 +299,59 @@ test('only one concurrent claimant can take the last invite use', async () => {
   assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
   assert.equal(members.length, 1);
   assert.equal(uses, 1);
+});
+
+test('authorized voice peers can signal, but a non-owning tab cannot', async () => {
+  const f = await fixture(true, 'VOICE');
+  try {
+    f.prisma.user.findUnique = async () => ({ id: otherId, username: 'bob', displayName: null });
+    const target = { ...f.client, id: 'socket-2' };
+    await f.gateway.handleConnection(target);
+    await f.gateway.handleVoiceJoin(f.client, { channelId });
+    await f.gateway.handleVoiceJoin(target, { channelId });
+    f.destinations.length = 0;
+    const payload = { channelId, targetUserId: otherId, offer: { type: 'offer', sdp: 'sdp' } };
+    await f.gateway.handleRtcOffer(f.client, payload);
+    assert.deepEqual(f.destinations, ['socket-2']);
+    f.prisma.user.findUnique = async () => ({ id: userId, username: 'alice', displayName: null });
+    const unrelatedTab = { ...f.client, id: 'socket-3' };
+    await f.gateway.handleConnection(unrelatedTab);
+    f.destinations.length = 0;
+    await f.gateway.handleRtcOffer(unrelatedTab, payload);
+    assert.deepEqual(f.destinations, []);
+  } finally { cleanup(f.gateway); }
+});
+
+test('voice signaling rechecks target membership rather than trusting cached presence', async () => {
+  const f = await fixture(true, 'VOICE');
+  try {
+    f.prisma.user.findUnique = async () => ({ id: otherId, username: 'bob', displayName: null });
+    const target = { ...f.client, id: 'socket-2' };
+    await f.gateway.handleConnection(target);
+    await f.gateway.handleVoiceJoin(f.client, { channelId });
+    await f.gateway.handleVoiceJoin(target, { channelId });
+    f.prisma.member.findUnique = async ({ where }) => where.userId_serverId.userId === otherId ? null : { role: 'MEMBER' };
+    f.destinations.length = 0;
+    await f.gateway.handleRtcOffer(f.client, { channelId, targetUserId: otherId, offer: { type: 'offer', sdp: 'sdp' } });
+    assert.deepEqual(f.destinations, []);
+  } finally { cleanup(f.gateway); }
+});
+
+test('removing a DM participant immediately evicts their subscribed connection', async () => {
+  const { DmGateway } = load('apps/server/src/dm/dm/dm.gateway.ts');
+  const { DmService } = load('apps/server/src/dm/dm/dm.service.ts');
+  const db = {
+    user: { findUnique: async () => ({ id: userId }) },
+    conversation: { findUnique: async () => ({ id: channelId, type: 'GROUP_DM' }) },
+    conversationParticipant: { findUnique: async () => ({ id: 'participant' }), count: async () => 3, delete: async () => ({}) },
+  };
+  const client = { id: 'dm-socket', handshake: { auth: { token: 'token' } }, emit: calls(), join: calls(), leave: calls(), disconnect: calls() };
+  const gateway = new DmGateway({ verify: () => ({ sub: userId }) }, {}, db);
+  try {
+    await gateway.handleConnection(client);
+    await gateway.handleConversationJoin(client, { conversationId: channelId });
+    const service = new DmService(db, {});
+    await service.removeParticipant(channelId, otherId, userId);
+    assert.ok(client.leave.values.some(([room]) => room === `conversation:${channelId}`));
+  } finally { cleanup(gateway); }
 });

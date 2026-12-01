@@ -10,7 +10,7 @@ A user may have multiple chat/DM connections, but only one device owns their voi
 
 ## Revocation scope
 
-The access invalidation bus and gateway connection/voice registries are single-process. Membership leave, kick, server deletion, and ownership changes await local room eviction before acknowledging success. Joining and eviction serialize per user to prevent a delayed room join undoing eviction. Multi-instance deployment is not supported by this change; Phase 7 requires distributed state and revocation.
+The access invalidation bus and gateway connection/voice registries are single-process. Membership leave, kick, server deletion, ownership changes, and DM participant removal await local room eviction before acknowledging success. Joining and eviction serialize per user to prevent a delayed room join undoing eviction. Multi-instance deployment is not supported by this change; Phase 7 requires distributed state and revocation.
 
 ## Verification boundary
 

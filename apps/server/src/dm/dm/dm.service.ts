@@ -10,6 +10,7 @@ import type {
   DmResponse,
   ReplyToDm,
 } from "@bridge/types";
+import { conversationRevocations } from "../../common/access-revocations";
 import { REPLY_SNIPPET_MAX_LENGTH } from "./dm.constants";
 
 const USER_SELECT = {
@@ -337,6 +338,7 @@ export class DmService {
     await this.prisma.conversationParticipant.delete({
       where: { conversationId_userId: { conversationId, userId: targetUserId } },
     });
+    await conversationRevocations.revoke(conversationId, targetUserId);
   }
 
   // ── Helpers ────────────────────────────────────────────────────

@@ -13,3 +13,5 @@ class AccessRevocations {
 }
 
 export const accessRevocations = new AccessRevocations();
+
+export const conversationRevocations = new AccessRevocations();
