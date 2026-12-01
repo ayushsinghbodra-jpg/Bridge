@@ -27,7 +27,7 @@ function load(relative, useBefore = true) {
   const localRequire = name => {
     if (name.startsWith('@nestjs/')) return framework;
     if (name === '@bridge/types') return load('packages/types/src/socket.ts', false);
-    if (name === 'zod' || name.startsWith('node:')) return require(name);
+    if (name === 'zod' || name === 'crypto' || name.startsWith('node:')) return require(name);
     if (name.endsWith('access-revocations')) return load('apps/server/src/common/access-revocations.ts', false);
     if (/\/(prisma|analytics|membership|mention|audit)\.service$/.test(name) || (name === './message.service' || name === './dm.service')) return new Proxy({}, { get: () => class {} });
     if (name.startsWith('.')) return load(path.relative(root, path.resolve(path.dirname(filename), name + '.ts')), false);
@@ -212,3 +212,63 @@ test('DM typing requires current participation', async () => {
   await gateway.handleTypingStart(client, { conversationId: channelId });
   assert.equal(events.values.length, 0);
 });
+
+function transactionFixture({ mentionFailure = false, analyticsFailure = false } = {}) {
+  const { MessageService } = load('apps/server/src/message/message/message.service.ts');
+  let messages = [];
+  const db = {
+    channel: { findUnique: async () => ({ id: channelId, serverId: 'server' }) },
+    member: { findUnique: async () => ({ role: 'MEMBER' }) },
+    message: {
+      create: async ({ data }) => {
+        const saved = { id: messageId, ...data, replyTo: null, editedAt: null, deleted: false, createdAt: new Date(), author: { id: userId } };
+        messages.push(saved); return saved;
+      },
+    },
+    $transaction: async work => {
+      const before = [...messages];
+      try { return await work(db); } catch (error) { messages = before; throw error; }
+    },
+  };
+  const mentions = { processMentions: async (_content, _channel, _message, tx) => {
+    if (mentionFailure) throw new Error('mention persistence failed');
+    assert.equal(tx, db, 'required mention writes must use the message transaction');
+    return [];
+  } };
+  const service = new MessageService(db, { track() { if (analyticsFailure) throw new Error('analytics unavailable'); } }, {}, mentions);
+  return { service, messages: () => messages };
+}
+test('required mention failure rolls back message creation', async () => {
+  const f = transactionFixture({ mentionFailure: true });
+  await assert.rejects(f.service.send(channelId, userId, 'hello'), /mention persistence failed/);
+  assert.equal(f.messages().length, 0);
+});
+test('message and required mentions share one transaction', async () => {
+  const f = transactionFixture();
+  await f.service.send(channelId, userId, 'hello');
+  assert.equal(f.messages().length, 1);
+});
+test('optional analytics failure cannot turn a committed send into an error', async () => {
+  const f = transactionFixture({ analyticsFailure: true });
+  const message = await f.service.send(channelId, userId, 'hello');
+  assert.equal(message.id, messageId);
+  assert.equal(f.messages().length, 1);
+});
+test('editing replaces mention records in the same transaction', async () => {
+  const { MessageService } = load('apps/server/src/message/message/message.service.ts');
+  const operations = [];
+  const db = {
+    message: {
+      findUnique: async () => ({ id: messageId, channelId, authorId: userId }),
+      update: async () => { operations.push('update'); return { id: messageId, channelId, content: '@bob', replyTo: null, editedAt: new Date(), createdAt: new Date(), deleted: false, author: { id: userId } }; },
+    },
+    mention: { deleteMany: async () => operations.push('remove mentions') },
+    $transaction: async work => work(db),
+  };
+  const mentions = { processMentions: async (_content, _channel, _message, tx) => { assert.equal(tx, db); operations.push('create mentions'); return [{ userId: otherId }]; } };
+  const service = new MessageService(db, {}, { assertMemberForChannel: async () => 'server' }, mentions);
+  const message = await service.edit(messageId, userId, '@bob');
+  assert.deepEqual(operations, ['update', 'remove mentions', 'create mentions']);
+  assert.deepEqual(message.mentionedUserIds, [otherId]);
+});
+

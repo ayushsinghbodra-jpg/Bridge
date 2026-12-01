@@ -2,7 +2,7 @@ import {Injectable , BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MENTION_REGEX, MAX_MENTIONS_PER_MESSAGE } from '../mentions/mention.constants';
 import { MembershipService } from '../common/membership.service';
-import { skip } from 'node:test';
+import type { Prisma } from '@prisma/client';
 
 @Injectable()
 export class MentionServices {
@@ -49,26 +49,35 @@ export class MentionServices {
         return memberIds;
      }
 
-    async createMentions(messageId : string , userIds : string[]) {
+    async createMentions(messageId : string , userIds : string[], db: Prisma.TransactionClient = this.prisma) {
         if (userIds.length === 0) return [];
 
-        await this.prisma.mention.createMany({
+        await db.mention.createMany({
             data : userIds.map((userId)=> ({
                 messageId ,
                 userId
             })),
             skipDuplicates : true,
         });
-        return this.prisma.mention.findMany({
+        return db.mention.findMany({
             where : {messageId},
             select : { id : true , userId: true ,messageId : true , createdAt : true},
         });
     }
 
-    async processMentions(content : string ,channelId :string, messageId : string) {
+    async processMentions(content: string, channelId: string, messageId: string, tx?: Prisma.TransactionClient) {
         const usernames = this.parseMentions(content);
-        const userIds = await this.resolveMentionedUsers(usernames,channelId);
-        return this.createMentions(messageId,userIds);
+        if (!tx) {
+            const userIds = await this.resolveMentionedUsers(usernames, channelId);
+            return this.createMentions(messageId, userIds);
+        }
+        if (usernames.length === 0) return [];
+        const channel = await tx.channel.findUniqueOrThrow({ where: { id: channelId }, select: { serverId: true } });
+        const users = await tx.user.findMany({
+            where: { username: { in: usernames }, memberships: { some: { serverId: channel.serverId } } },
+            select: { id: true },
+        });
+        return this.createMentions(messageId, users.map((user) => user.id), tx);
     }
 
     async getMentionsForUser(userId : string , take : 20 , cursor?: string) {

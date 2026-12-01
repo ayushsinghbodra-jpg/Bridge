@@ -25,6 +25,8 @@ describe('MessageService', () => {
       },
     };
 
+    mockPrisma.mention = { deleteMany: jest.fn() };
+    mockPrisma.$transaction = jest.fn(async (work: any) => work(mockPrisma));
     mockAnalytics = { track: jest.fn() };
     mockMembership = {
       assertMemberForChannel: jest.fn(),
@@ -63,7 +65,7 @@ describe('MessageService', () => {
       expect(message.id).toBe('msg-1');
       expect(message.content).toBe('Hello everyone!');
       expect(mockAnalytics.track).toHaveBeenCalledWith('message_sent', expect.any(Object));
-      expect(mockMentions.processMentions).toHaveBeenCalledWith('Hello everyone!', 'ch-1', 'msg-1');
+      expect(mockMentions.processMentions).toHaveBeenCalledWith('Hello everyone!', 'ch-1', 'msg-1', mockPrisma);
     });
 
     it('should reject send if requester is not a member of the server', async () => {
