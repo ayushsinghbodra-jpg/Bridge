@@ -1,0 +1,76 @@
+import { INestApplication } from '@nestjs/common';
+import { createTestApp } from '../utils/test-app';
+import { clearTestDb, testDb } from '../utils/test-db';
+import { joinWithInvite } from '../utils/invite-helpers';
+import { ServerService } from '../../src/server/server.service';
+import { InviteService } from '../../src/server/invite.service';
+import { MessageService } from '../../src/message/message/message.service';
+import { MentionServices } from '../../src/mentions/mention.service';
+
+/** Required real-PostgreSQL verification; the offline harness cannot replace these tests. */
+describe('Phase 1 transactional consistency', () => {
+  let app: INestApplication;
+  let ownerId: string;
+  let firstId: string;
+  let secondId: string;
+  let serverId: string;
+  let channelId: string;
+
+  beforeAll(async () => { app = await createTestApp(); });
+  afterAll(async () => { await app?.close(); });
+  beforeEach(async () => {
+    await clearTestDb();
+    const users = await Promise.all(['owner', 'alice', 'bobby'].map(username => testDb.user.create({
+      data: { username, email: `${username}@example.test`, password: 'unused-service-test-password' },
+    })));
+    [ownerId, firstId, secondId] = users.map(user => user.id);
+    const server = await app.get(ServerService).create({ name: 'Consistency', visibility: 'private' }, ownerId);
+    serverId = server.id;
+    channelId = (await testDb.channel.findFirstOrThrow({ where: { serverId } })).id;
+  });
+
+  it('allows exactly one concurrent claimant of a single-use invitation', async () => {
+    const invites = app.get(InviteService);
+    const invite = await invites.create(serverId, { maxUses: 1 }, ownerId);
+    const claims = await Promise.allSettled([
+      invites.useInvite(invite.code, firstId), invites.useInvite(invite.code, secondId),
+    ]);
+    expect(claims.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(await testDb.member.count({ where: { serverId, userId: { in: [firstId, secondId] } } })).toBe(1);
+    expect((await testDb.invite.findUniqueOrThrow({ where: { id: invite.id } })).uses).toBe(1);
+  });
+
+  it('rolls back a claimed use if membership creation fails', async () => {
+    const invites = app.get(InviteService);
+    const invite = await invites.create(serverId, { maxUses: 1 }, ownerId);
+    // An unknown user fails the real user foreign key after the conditional claim.
+    await expect(invites.useInvite(invite.code, 'cl000000000000000000009999')).rejects.toThrow();
+    expect((await testDb.invite.findUniqueOrThrow({ where: { id: invite.id } })).uses).toBe(0);
+    await expect(invites.useInvite(invite.code, firstId)).resolves.toHaveProperty('userId', firstId);
+  });
+
+  it('does not persist a message when required mention processing fails', async () => {
+    const mentions = app.get(MentionServices);
+    const failure = jest.spyOn(mentions, 'processMentions').mockRejectedValueOnce(new Error('forced mention failure'));
+    try {
+      await expect(app.get(MessageService).send(channelId, ownerId, '@alice')).rejects.toThrow('forced mention failure');
+      expect(await testDb.message.count({ where: { channelId } })).toBe(0);
+    } finally { failure.mockRestore(); }
+  });
+
+  it('reconciles edited mentions and rolls back both edits and mentions on failure', async () => {
+    await joinWithInvite(app, serverId, ownerId, firstId);
+    await joinWithInvite(app, serverId, ownerId, secondId);
+    const messages = app.get(MessageService);
+    const message = await messages.send(channelId, ownerId, '@alice hello');
+    expect(await testDb.mention.findMany({ where: { messageId: message.id }, select: { userId: true } })).toEqual([{ userId: firstId }]);
+    await messages.edit(message.id, ownerId, '@bobby hello');
+    expect(await testDb.mention.findMany({ where: { messageId: message.id }, select: { userId: true } })).toEqual([{ userId: secondId }]);
+    const failure = jest.spyOn(app.get(MentionServices), 'processMentions').mockRejectedValueOnce(new Error('forced edit failure'));
+    try {
+      await expect(messages.edit(message.id, ownerId, '@alice changed')).rejects.toThrow('forced edit failure');
+      expect((await testDb.message.findUniqueOrThrow({ where: { id: message.id } })).content).toBe('@bobby hello');
+      expect(await testDb.mention.findMany({ where: { messageId: message.id }, select: { userId: true } })).toEqual([{ userId: secondId }]);
+    } finally { failure.mockRestore(); }
+  });
+});

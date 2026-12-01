@@ -272,3 +272,30 @@ test('editing replaces mention records in the same transaction', async () => {
   assert.deepEqual(message.mentionedUserIds, [otherId]);
 });
 
+test('only one concurrent claimant can take the last invite use', async () => {
+  const { InviteService } = load('apps/server/src/server/invite.service.ts');
+  let uses = 0;
+  const members = [];
+  const db = {
+    invite: {
+      findUnique: async () => ({ id: 'invite', serverId: 'server', maxUses: 1, uses, expiresAt: null }),
+      update: async () => { uses++; return {}; },
+    },
+    member: {
+      findUnique: async () => null,
+      create: async ({ data }) => { const member = { id: data.userId, ...data, joinedAt: new Date(), user: {} }; members.push(member); return member; },
+    },
+    $executeRaw: async (sql, ...parameters) => {
+      assert.ok(sql.join('?').includes('"uses" < "max_uses"'));
+      assert.deepEqual(parameters, ['invite']);
+      if (uses >= 1) return 0;
+      uses++; return 1;
+    },
+    $transaction: async work => Array.isArray(work) ? Promise.all(work) : work(db),
+  };
+  const service = new InviteService(db, { track() {} }, { log() {} });
+  const results = await Promise.allSettled([service.useInvite('code', userId), service.useInvite('code', otherId)]);
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  assert.equal(members.length, 1);
+  assert.equal(uses, 1);
+});
