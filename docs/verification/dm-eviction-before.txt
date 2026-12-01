@@ -1,0 +1,161 @@
+TAP version 13
+# Subtest: nonmember cannot subscribe to text messages
+ok 1 - nonmember cannot subscribe to text messages
+  ---
+  duration_ms: 246.074602
+  ...
+# Subtest: nonmember cannot inject typing
+ok 2 - nonmember cannot inject typing
+  ---
+  duration_ms: 0.43863
+  ...
+# Subtest: nonmember cannot join voice
+ok 3 - nonmember cannot join voice
+  ---
+  duration_ms: 0.495571
+  ...
+# Subtest: nonmember cannot inspect voice state
+ok 4 - nonmember cannot inspect voice state
+  ---
+  duration_ms: 0.450904
+  ...
+# Subtest: nonmember cannot send screen-share notifications
+ok 5 - nonmember cannot send screen-share notifications
+  ---
+  duration_ms: 0.330638
+  ...
+# Subtest: offer requires both peers in the same authorized voice room
+ok 6 - offer requires both peers in the same authorized voice room
+  ---
+  duration_ms: 0.935713
+  ...
+# Subtest: editing routes to the stored channel, not a forged channel ID
+ok 7 - editing routes to the stored channel, not a forged channel ID
+  ---
+  duration_ms: 2.548959
+  ...
+# Subtest: malformed channel IDs are rejected before room joins
+ok 8 - malformed channel IDs are rejected before room joins
+  ---
+  duration_ms: 0.40158
+  ...
+# Subtest: members can still join authorized channels
+ok 9 - members can still join authorized channels
+  ---
+  duration_ms: 0.291225
+  ...
+# Subtest: revoking access evicts every tab before acknowledgement
+ok 10 - revoking access evicts every tab before acknowledgement
+  ---
+  duration_ms: 0.720518
+  ...
+# Subtest: closing one tab does not lose the remaining tab during revocation
+ok 11 - closing one tab does not lose the remaining tab during revocation
+  ---
+  duration_ms: 0.339915
+  ...
+# Subtest: only VOICE channels accept voice participation
+ok 12 - only VOICE channels accept voice participation
+  ---
+  duration_ms: 0.167325
+  ...
+# Subtest: removed authors cannot edit old messages
+ok 13 - removed authors cannot edit old messages
+  ---
+  duration_ms: 25.249019
+  ...
+# Subtest: removed authors cannot delete old messages
+ok 14 - removed authors cannot delete old messages
+  ---
+  duration_ms: 0.471624
+  ...
+# Subtest: current moderators may delete another member's message
+ok 15 - current moderators may delete another member's message
+  ---
+  duration_ms: 0.313394
+  ...
+# Subtest: ordinary members cannot delete another member's message
+ok 16 - ordinary members cannot delete another member's message
+  ---
+  duration_ms: 0.467257
+  ...
+# Subtest: socket schemas bound content, IDs, descriptions and pagination
+ok 17 - socket schemas bound content, IDs, descriptions and pagination
+  ---
+  duration_ms: 2.964875
+  ...
+# Subtest: private servers cannot be joined without an invite
+ok 18 - private servers cannot be joined without an invite
+  ---
+  duration_ms: 16.811519
+  ...
+# Subtest: DM typing requires current participation
+ok 19 - DM typing requires current participation
+  ---
+  duration_ms: 17.579618
+  ...
+# Subtest: required mention failure rolls back message creation
+ok 20 - required mention failure rolls back message creation
+  ---
+  duration_ms: 0.675522
+  ...
+# Subtest: message and required mentions share one transaction
+ok 21 - message and required mentions share one transaction
+  ---
+  duration_ms: 0.447011
+  ...
+# Subtest: optional analytics failure cannot turn a committed send into an error
+ok 22 - optional analytics failure cannot turn a committed send into an error
+  ---
+  duration_ms: 0.218408
+  ...
+# Subtest: editing replaces mention records in the same transaction
+ok 23 - editing replaces mention records in the same transaction
+  ---
+  duration_ms: 0.290574
+  ...
+# Subtest: only one concurrent claimant can take the last invite use
+ok 24 - only one concurrent claimant can take the last invite use
+  ---
+  duration_ms: 19.2468
+  ...
+# Subtest: authorized voice peers can signal, but a non-owning tab cannot
+ok 25 - authorized voice peers can signal, but a non-owning tab cannot
+  ---
+  duration_ms: 0.945322
+  ...
+# Subtest: voice signaling rechecks target membership rather than trusting cached presence
+ok 26 - voice signaling rechecks target membership rather than trusting cached presence
+  ---
+  duration_ms: 0.527699
+  ...
+# Subtest: removing a DM participant immediately evicts their subscribed connection
+not ok 27 - removing a DM participant immediately evicts their subscribed connection
+  ---
+  duration_ms: 28.161622
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:339:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(client.leave.values.some(([room]) => room === `conversation:${channelId}`))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:354:12)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 26
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 391.540923

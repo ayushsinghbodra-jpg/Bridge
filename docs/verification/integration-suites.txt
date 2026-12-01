@@ -1,0 +1,21 @@
+FAIL server-e2e apps/server/test/integration/phase1-consistency.e2e-spec.ts
+  ● Test suite failed to run
+
+    apps/server/test/setup-e2e.ts:2:32 - error TS2307: Cannot find module '@nestjs/throttler' or its corresponding type declarations.
+
+    2 import { ThrottlerGuard } from '@nestjs/throttler';
+                                     ~~~~~~~~~~~~~~~~~~~
+
+FAIL server-e2e apps/server/test/e2e/chat.gateway.e2e-spec.ts
+  ● Test suite failed to run
+
+    apps/server/test/setup-e2e.ts:2:32 - error TS2307: Cannot find module '@nestjs/throttler' or its corresponding type declarations.
+
+    2 import { ThrottlerGuard } from '@nestjs/throttler';
+                                     ~~~~~~~~~~~~~~~~~~~
+
+Test Suites: 2 failed, 2 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        1.052 s
+Ran all test suites within paths "apps/server/test/e2e/chat.gateway.e2e-spec.ts", "apps/server/test/integration/phase1-consistency.e2e-spec.ts".

@@ -1,0 +1,167 @@
+# Bridge hardening report — 2026-12-01
+
+**The complete seven-phase request is not finished. Phase 1 changes are prepared and locally committed, with limited verification. Phase 1 has not passed its integration gate; Phases 2–7 were not started as implementation phases. Nothing was pushed.**
+
+The user's existing `apps/server/tsconfig.json` change remains uncommitted and untouched. No dependencies were added or dependency versions changed. New scripts use the existing TypeScript dependency, real Zod schemas and Node's test runner. No supplied password was used or placed in files.
+
+**Evidence and verification limits**
+
+See [BASELINE.md](BASELINE.md) for checks before application changes. The baseline dependency installation failed, so there is no passing full-application baseline against which to claim an application-wide improvement.
+
+| Command/check | Actual result | Evidence |
+| --- | --- | --- |
+| `npm run test:security-unit` | PASS: 27 tests, 0 failures | [Output](verification/phase1-unit-after.txt), [test source](../scripts/security-regression.test.cjs) |
+| `npm run check:shared-types` | PASS: production shared types in isolation | [Output](verification/shared-types.txt), [checker](../scripts/check-shared-types.cjs) |
+| TypeScript `transpileModule` syntax diagnostics on changed `.ts` files | 0 diagnostics across 23 files; **not** a type check | [Output](verification/syntax.txt) |
+| `npm run build` | FAIL, exit 1: missing dependency type definitions, first failed workspace `@bridge/config` | [Output](verification/build.txt) |
+| `npm run type-check` | FAIL, exit 2: missing dependency type definitions, failed workspace `@bridge/logger` | [Output](verification/full-type-check.txt) |
+| `npm run lint` | FAIL, exit 127: ESLint unavailable | [Output](verification/lint.txt) |
+| `npm run test` | FAIL, exit 1: frontend Jest configuration cannot resolve `next/jest` | [Output](verification/full-test.txt) |
+| Normal Jest gateway regression suite, `--runInBand` | FAIL to load: missing Nest/Socket.IO dependencies and generated Prisma types; 0 tests executed | [Output](verification/normal-gateway-suite.txt) |
+| Real socket/DB suites, `--runInBand` | 2 suites failed to load, 0 tests executed: missing `@nestjs/throttler` | [Output](verification/integration-suites.txt) |
+| Empty-database migration application and Prisma schema diff | NOT RUN: no usable PostgreSQL or Docker access, incomplete Prisma installation | See migration status below |
+| Browser E2E, cross-network audio, load tests | NOT RUN | Later phases not implemented |
+
+The offline harness executes production handler/service bodies with explicit framework, transport and persistence test doubles. It uses the actual shared Zod schemas. It does not prove Nest DI/decorators, real room delivery, SQL correctness, PostgreSQL concurrency or rollback. The isolated shared-type check excludes app wiring, tests and unrelated automatic type packages. Neither passing check makes the full application verified.
+
+Recorded failing-before checks:
+
+- [Original security checks](verification/security-before.txt): 19 checks, 16 failures and 3 passes against baseline source. These expose unauthorized joins/typing/voice, forged-channel routing, removed-author mutations, private direct joining and DM typing. The comparison uses baseline source snapshots, not the current implementation.
+- [Message consistency checks before the fix](verification/consistency-before.txt): 23 checks, 4 failures covering required mention rollback, transaction propagation, optional analytics failure and edit reconciliation.
+- [Invite check before the fix](verification/invite-before.txt): 24 checks, 1 failure for two claimants taking the last use. This is a persistence-double check, not a real database concurrency measurement.
+- [DM eviction before the fix](verification/dm-eviction-before.txt): 27 checks, 1 failure for removed participants retaining their subscription.
+
+**Status definitions**
+
+“Partly done” means implementation or existing support is present but the requested acceptance evidence or some requested behavior is still missing. “Not done” means the requested completion work was not implemented/verified in this pass. Existing backend modules alone are not counted as complete frontend features. No phase is marked Done based only on mocks or source inspection.
+
+**Phase 1: security and permissions**
+
+| Item | Status | Implemented and remaining evidence |
+| --- | --- | --- |
+| 1.1 Channel subscription, typing, voice state, screen sharing and signaling permissions | Partly done | Current-membership checks added to chat/voice events; shared schemas validate payloads; voice requires a VOICE channel. Signaling requires authorized sender/target in the same voice room, with the sending device owning its participation. Edit/delete broadcasts use the stored message channel. Leave/kick, server deletion, ownership transfer and DM participant removal await local eviction. Tests: `nonmember cannot subscribe to text messages`, `nonmember cannot inject typing`, `nonmember cannot join voice`, `nonmember cannot inspect voice state`, `nonmember cannot send screen-share notifications`, `editing routes to the stored channel, not a forged channel ID`, voice peer/device tests, revocation tests. **Real socket delivery and removal tests are written but could not execute.** |
+| 1.1 Existing channel-view permission model | Partly done | Schema has membership and fixed roles, with no channel overrides. The socket rule now matches HTTP history: current members may view server channels. A new channel ACL feature was not invented. See [DECISIONS.md](DECISIONS.md). |
+| 1.2 Membership on edit/delete and moderator deletion | Partly done | Removed authors are rejected; current owners/admins/moderators may delete another member's message. Offline tests: `removed authors cannot edit old messages`, `removed authors cannot delete old messages`, `current moderators may delete another member's message`, `ordinary members cannot delete another member's message`. Normal Jest/application verification blocked. |
+| 1.3 Socket and pagination validation | Partly done | All registered chat/DM payloads use shared Zod schemas: CUID shape, bounded content and WebRTC data. Pagination accepts integer sizes 1–100 and CUID-shaped cursors; pins/audit retain their previous default of 20. Test: `socket schemas bound content, IDs, descriptions and pagination`. **Cursor existence/resource scope is not additionally checked; HTTP pipe wiring and complete malformed-input integration tests remain unverified.** |
+| 1.4 Atomic invite claims | Partly done | A conditional parameterized PostgreSQL UPDATE checks live expiry and remaining uses inside the same transaction as membership creation. Offline last-use test passes. Real concurrent-claim and membership-failure rollback tests are in [phase1-consistency.e2e-spec.ts](../apps/server/test/integration/phase1-consistency.e2e-spec.ts), but did not execute. |
+| 1.5 Message/mention consistency | Partly done | Message creation and required mention resolution/writes share a Prisma transaction. Edits replace mentions in that transaction. Send analytics failures are logged without failing an already committed send. Four focused before/after tests pass. Real rollback/edit-reconciliation tests are prepared but did not execute. No notification feature was added. |
+| Additional confirmed private-server join bypass | Partly done | Direct membership joining now rejects private servers; authorized invitation joining remains available. Existing private-server fixtures now use invitations without removing their assertions. Offline regression passes. Real integration run blocked. |
+
+Relevant code: [chat gateway](../apps/server/src/message/message/chat.gateway.ts), [DM gateway](../apps/server/src/dm/dm/dm.gateway.ts), [message service](../apps/server/src/message/message/message.service.ts), [mention service](../apps/server/src/mentions/mention.service.ts), [invite service](../apps/server/src/server/invite.service.ts), [payload schemas](../packages/types/src/socket.ts).
+
+Required integration tests prepared:
+
+- `rejects outsider subscriptions, typing, voice and signaling`.
+- `evicts both member tabs on kick and stops live delivery`.
+- `allows exactly one concurrent claimant of a single-use invitation`.
+- `rolls back a claimed use if membership creation fails`.
+- `does not persist a message when required mention processing fails`.
+- `reconciles edited mentions and rolls back both edits and mentions on failure`.
+- `supports reply, pin, emoji and audit objects restored to migration history`.
+
+**Migrations**
+
+Status: **Partly done; application and schema equivalence unverified.** No `schema.prisma` change was needed for this pass. Inspection found pre-existing missing migration objects: `messages.reply_to_id`, its index/foreign key, `pinned_messages`, `custom_emojis`, `audit_logs`, and the `AuditAction` enum. An [additive repair migration](../apps/server/prisma/migrations/20261201000000_restore_missing_schema_history/migration.sql) is prepared with an explicit transaction. It contains no drops or data deletion and has not been executed.
+
+First apply the complete history to a newly created disposable database, then require an empty Prisma diff against `schema.prisma`. Do not apply the repair blindly to an existing database: objects created previously through schema push or manual SQL may already exist. Existing data/schema state must be inspected before resolving such drift. No existing database was reset, truncated or migrated during this pass.
+
+**Phase 2: reliable messaging**
+
+| Item | Status | Evidence / remaining work |
+| --- | --- | --- |
+| 2.1 Shared HTTP/socket publish workflow for create/edit/delete | Not done | HTTP broadcast gap remains; no shared publishing workflow added. |
+| 2.2 Client message IDs and backend idempotency | Not done | No author/channel/client-ID uniqueness migration or retry workflow added. |
+| 2.3 Sending/sent/failed UI, Retry and Discard | Not done | `apps/web` unchanged. |
+| 2.4 Per-channel state, stale fetch protection, edit/delete listeners, stable ordering | Not done | `apps/web` unchanged; original message store/hook behavior remains. |
+| 2.5 Re-authentication, room rejoin and missed-history recovery for chat/DM | Not done | No recovery protocol or reconnect E2E implemented. |
+| 2.4b Multiple tabs/devices | Partly done | Both gateways now maintain sets of connections; disconnect removes only that connection. Offline revocation test covers the remaining tab. Voice policy is documented as one active device per user. Real two-tab delivery and voice device-transfer integration checks remain unverified. |
+
+**Phase 3: connect backend features to UI**
+
+All frontend completion items below are **Not done in this pass**. `apps/web` has no changes relative to the baseline. Existing backend support remains insufficient evidence of working browser flows.
+
+| Item | Status | Remaining work |
+| --- | --- | --- |
+| Replies | Not done | Action, quote preview, cancel, jump to original and live integration. |
+| Edit/delete | Not done | Inline editor, confirmation, permission-aware controls and live state. Backend permission changes are reported under 1.2. |
+| Reactions | Not done | Picker, counts, toggles and live updates. |
+| Mentions | Not done | Member autocomplete and highlighting. Transactional backend reconciliation is reported under 1.5. |
+| Pins | Not done | Pin/unpin UI and pinned-message panel. |
+| Custom emojis | Not done | Real upload/manage flow and picker. |
+| Admin audit viewer | Not done | Actor/action/target display and filtering. |
+| Profile settings | Not done | The placeholder Save still does not persist the profile. |
+| Direct/group DM UI | Not done | Sidebar, start DM, groups, `/dm` frontend connection, typing, receipts and unread counts. |
+| Friends, if time allows | Not done | No friends feature is claimed from the schema alone. |
+| Server/channel/member/role management | Not done | Existing partial UI unchanged; requested management flows not completed. |
+| Browser E2E registration → invite → chat actions → DM → reconnect | Not done | Playwright was not added and the requested browser flow was not run. |
+
+**Phase 4: auth and account recovery**
+
+| Item | Status | Evidence / remaining work |
+| --- | --- | --- |
+| Configured SMTP/local development transport and reset pages | Not done | Auth/frontend paths unchanged. Existing token generation does not send mail. |
+| Hash refresh and reset tokens | Not done | No auth storage migration or token hashing change. |
+| Atomic refresh rotation and concurrency test | Not done | Existing refresh path unchanged. |
+| Logout/logout-all/password change/reset/session revocation disconnect sockets | Not done | Membership eviction does not implement session revocation. |
+| Enforce expiry on long-lived socket connections | Not done | Connection-time JWT checks remain; no expiry lifecycle added. |
+| HttpOnly refresh cookie evaluation/implementation | Not done | Browser token storage unchanged. |
+| Sessions screen and sign out a device | Not done | No endpoints/UI added. |
+| Configurable email verification | Not done | No flow or configuration added. |
+
+**Phase 5: product features**
+
+| Item | Status | Evidence / remaining work |
+| --- | --- | --- |
+| Unread counts, mention badges and channel mute | Not done | No schema/API/UI changes for these behaviors. |
+| Authorized PostgreSQL full-text search | Not done | No search implementation or tests. |
+| Attachments, limits, local/S3-compatible storage, authorized downloads and previews | Not done | No storage abstraction or browser flow added. |
+| Reports, moderation, kick/ban/timeout and spam controls | Partly done | Moderator message deletion added under 1.2; existing kick now evicts locally. Reports, ban/timeout and additional spam protections not implemented or verified. |
+| Browser mention notifications | Not done | No permission prompt or notification flow added. |
+
+**Phase 6: voice**
+
+| Item | Status | Evidence / remaining work |
+| --- | --- | --- |
+| Microphone permission, devices, capture/playback | Not done | Frontend unchanged. |
+| Peer connections, real mute/deafen, speaking indicators and cleanup | Not done | No browser media state machine added. |
+| Join/leave/error/reconnect and microphone release | Not done | Backend access checks do not establish audio. |
+| Configured STUN/TURN and credentials | Not done | No audio client or ICE configuration added. |
+| Reliable 1:1 audio, then bounded mesh groups/SFU recommendation | Not done | No audio or cross-network test run. |
+| Screen sharing after audio verification | Not done | Only signaling access was hardened; no working browser sharing flow added. |
+| Real-network verification | Not done | Needs human verification after implementation and TURN setup. |
+
+**Phase 7: operations**
+
+| Item | Status | Evidence / remaining work |
+| --- | --- | --- |
+| Liveness/readiness and Docker readiness check | Not done | Existing health/controller and Docker healthcheck unchanged. |
+| GitHub Actions clean-checkout pipeline, DB/migration/browser tests | Not done | No CI workflow added; local full checks are blocked. |
+| Graceful HTTP/socket shutdown | Not done | No shutdown lifecycle changes beyond revocation listener cleanup. |
+| Structured logs, metrics and configured error tracking | Not done | No complete instrumentation added. |
+| PostgreSQL backup/restore scripts and tested restore | Not done | No restore performed or scripts added. |
+| `docs/DEPLOYMENT.md`, env/HTTPS/proxy/TURN/scaling documentation | Not done | DECISIONS and this report do not substitute for the requested deployment guide. |
+| Multi-instance Redis adapter and distributed connection/voice state | Not done | Registries and revocation buses remain single-process. Do not deploy multiple instances assuming shared state. |
+| Explicit-workload load test and measured capacity | Not done | No load test or capacity measurement was performed. |
+
+**Definition-of-done checklist**
+
+| Acceptance criterion | Status |
+| --- | --- |
+| Two-browser normal UI sends appear instantly in both | Not done: HTTP publishing gap remains. |
+| Nonmembers cannot receive private live data or use private voice/signaling | Partly done: handler checks pass; real integration tests blocked. |
+| Reconnect recovers missed messages, retries do not duplicate | Not done. |
+| DMs, replies, reactions, pins and profile saving work end to end | Not done. |
+| Configured password reset and revocable sessions | Not done. |
+| CI green on a clean checkout | Not done. |
+| Empty-database migrations and schema match | Partly done: repair prepared, not applied/diffed. |
+| Item-by-item report and human setup list | Done: this document and saved verification outputs. |
+
+**Human setup required to resume verification**
+
+1. Provide working npm registry connectivity to this execution environment. Then run `npm ci` successfully. Earlier failed `npm ci` removed the previous ignored `node_modules`; restoring command links and cached Zod did not restore the entire dependency tree.
+2. Make a disposable local PostgreSQL database available. The existing integration harness targets `postgresql://bridge:password@localhost:5432/bridge_test`; these are test-fixture values, not credentials supplied in chat. The existing integration fixtures truncate tables. Never target a database containing useful data.
+3. Generate the Prisma client using the server schema. On a newly created empty disposable database, apply the full migration history and compare the resulting schema with `apps/server/prisma/schema.prisma`. Record the actual diff and resolve any mismatch before considering migration verification complete.
+4. Build shared packages, rerun build/type-check/lint/all existing tests, then the named socket/transaction suites. Resolve any newly exposed pre-existing application failures explicitly. This pass could not determine the full application baseline because dependencies never installed successfully.
+5. After Phase 1 passes, continue Phase 2. Later phases still need implementation before SMTP, storage, TURN or production-hosting configuration can be exercised.
+
+No push, deploy, real-email send, system permission change, database migration execution or destructive database operation occurred. All implementation commits are local.

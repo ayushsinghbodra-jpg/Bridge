@@ -1,0 +1,5 @@
+
+> check:shared-types
+> node scripts/check-shared-types.cjs
+
+Shared production types: PASS (isolated check; excludes app wiring and tests)
