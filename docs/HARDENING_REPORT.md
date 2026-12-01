@@ -10,9 +10,9 @@ See [BASELINE.md](BASELINE.md) for checks before application changes. The baseli
 
 | Command/check | Actual result | Evidence |
 | --- | --- | --- |
-| `npm run test:security-unit` | PASS: 27 tests, 0 failures | [Output](verification/phase1-unit-after.txt), [test source](../scripts/security-regression.test.cjs) |
+| `npm run test:security-unit` | PASS: 47 tests, 0 failures | [Output](verification/phase1-unit-after.txt), [test source](../scripts/security-regression.test.cjs) |
 | `npm run check:shared-types` | PASS: production shared types in isolation | [Output](verification/shared-types.txt), [checker](../scripts/check-shared-types.cjs) |
-| TypeScript `transpileModule` syntax diagnostics on changed `.ts` files | 0 diagnostics across 23 files; **not** a type check | [Output](verification/syntax.txt) |
+| TypeScript `transpileModule` syntax diagnostics on changed `.ts` files | 0 diagnostics across 25 files; **not** a type check | [Output](verification/syntax.txt) |
 | `npm run build` | FAIL, exit 1: missing dependency type definitions, first failed workspace `@bridge/config` | [Output](verification/build.txt) |
 | `npm run type-check` | FAIL, exit 2: missing dependency type definitions, failed workspace `@bridge/logger` | [Output](verification/full-type-check.txt) |
 | `npm run lint` | FAIL, exit 127: ESLint unavailable | [Output](verification/lint.txt) |
@@ -29,6 +29,7 @@ Recorded failing-before checks:
 - [Original security checks](verification/security-before.txt): 19 checks, 16 failures and 3 passes against baseline source. These expose unauthorized joins/typing/voice, forged-channel routing, removed-author mutations, private direct joining and DM typing. The comparison uses baseline source snapshots, not the current implementation.
 - [Message consistency checks before the fix](verification/consistency-before.txt): 23 checks, 4 failures covering required mention rollback, transaction propagation, optional analytics failure and edit reconciliation.
 - [Invite check before the fix](verification/invite-before.txt): 24 checks, 1 failure for two claimants taking the last use. This is a persistence-double check, not a real database concurrency measurement.
+- [Cursor checks before the fix](verification/cursor-before.txt): 47 checks, 15 failures and 32 passes. Missing, foreign-scope and valid scoped anchors are exercised across all five paginated resources; all 47 checks now pass with the same framework/persistence isolation limits.
 - [DM eviction before the fix](verification/dm-eviction-before.txt): 27 checks, 1 failure for removed participants retaining their subscription.
 
 **Status definitions**
@@ -42,7 +43,7 @@ Recorded failing-before checks:
 | 1.1 Channel subscription, typing, voice state, screen sharing and signaling permissions | Partly done | Current-membership checks added to chat/voice events; shared schemas validate payloads; voice requires a VOICE channel. Signaling requires authorized sender/target in the same voice room, with the sending device owning its participation. Edit/delete broadcasts use the stored message channel. Leave/kick, server deletion, ownership transfer and DM participant removal await local eviction. Tests: `nonmember cannot subscribe to text messages`, `nonmember cannot inject typing`, `nonmember cannot join voice`, `nonmember cannot inspect voice state`, `nonmember cannot send screen-share notifications`, `editing routes to the stored channel, not a forged channel ID`, voice peer/device tests, revocation tests. **Real socket delivery and removal tests are written but could not execute.** |
 | 1.1 Existing channel-view permission model | Partly done | Schema has membership and fixed roles, with no channel overrides. The socket rule now matches HTTP history: current members may view server channels. A new channel ACL feature was not invented. See [DECISIONS.md](DECISIONS.md). |
 | 1.2 Membership on edit/delete and moderator deletion | Partly done | Removed authors are rejected; current owners/admins/moderators may delete another member's message. Offline tests: `removed authors cannot edit old messages`, `removed authors cannot delete old messages`, `current moderators may delete another member's message`, `ordinary members cannot delete another member's message`. Normal Jest/application verification blocked. |
-| 1.3 Socket and pagination validation | Partly done | All registered chat/DM payloads use shared Zod schemas: CUID shape, bounded content and WebRTC data. Pagination accepts integer sizes 1–100 and CUID-shaped cursors; pins/audit retain their previous default of 20. Test: `socket schemas bound content, IDs, descriptions and pagination`. **Cursor existence/resource scope is not additionally checked; HTTP pipe wiring and complete malformed-input integration tests remain unverified.** |
+| 1.3 Socket and pagination validation | Partly done | All registered chat/DM payloads use shared Zod schemas: CUID shape, bounded content and WebRTC data. Pagination accepts integer sizes 1–100 and CUID-shaped cursors; pins/audit retain their previous default of 20. Test: `socket schemas bound content, IDs, descriptions and pagination`. **Cursor existence and channel/conversation/pin/audit/public-discovery scope are checked in services. HTTP pipe wiring and complete malformed-input integration tests remain unverified.** |
 | 1.4 Atomic invite claims | Partly done | A conditional parameterized PostgreSQL UPDATE checks live expiry and remaining uses inside the same transaction as membership creation. Offline last-use test passes. Real concurrent-claim and membership-failure rollback tests are in [phase1-consistency.e2e-spec.ts](../apps/server/test/integration/phase1-consistency.e2e-spec.ts), but did not execute. |
 | 1.5 Message/mention consistency | Partly done | Message creation and required mention resolution/writes share a Prisma transaction. Edits replace mentions in that transaction. Send analytics failures are logged without failing an already committed send. Four focused before/after tests pass. Real rollback/edit-reconciliation tests are prepared but did not execute. No notification feature was added. |
 | Additional confirmed private-server join bypass | Partly done | Direct membership joining now rejects private servers; authorized invitation joining remains available. Existing private-server fixtures now use invitations without removing their assertions. Offline regression passes. Real integration run blocked. |
@@ -58,6 +59,9 @@ Required integration tests prepared:
 - `does not persist a message when required mention processing fails`.
 - `reconciles edited mentions and rolls back both edits and mentions on failure`.
 - `supports reply, pin, emoji and audit objects restored to migration history`.
+- `rejects missing and foreign channel-history cursors`.
+- `rejects a DM-history cursor belonging to another conversation`.
+- `rejects private servers as public-discovery pagination anchors`.
 
 **Migrations**
 
@@ -155,6 +159,10 @@ All frontend completion items below are **Not done in this pass**. `apps/web` ha
 | CI green on a clean checkout | Not done. |
 | Empty-database migrations and schema match | Partly done: repair prepared, not applied/diffed. |
 | Item-by-item report and human setup list | Done: this document and saved verification outputs. |
+
+**Latest environment recheck**
+
+After the next request to complete all units, `npm ping --fetch-retries=0 --fetch-timeout=10000` again failed with EAI_AGAIN for registry.npmjs.org. Docker again denied access to /var/run/docker.sock; no psql/postgres executable is available. Phase 1 cursor work continued locally, but the real integration gate remains blocked.
 
 **Human setup required to resume verification**
 

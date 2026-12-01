@@ -79,6 +79,15 @@ async send(channelId: string, authorId: string, content: string, replyToId?: str
   async list(channelId: string, userId: string, cursor?: string, take = 50): Promise<MessagePage> {
     await this.membership.assertMemberForChannel(channelId, userId);
 
+    if (cursor) {
+      const anchor = await this.prisma.message.findUnique({
+        where: { id: cursor }, select: { channelId: true },
+      });
+      if (!anchor || anchor.channelId !== channelId) {
+        throw new BadRequestException("Invalid cursor for this resource");
+      }
+    }
+
     const messages = await this.prisma.message.findMany({
       where: { channelId, deleted: false },
       include: {

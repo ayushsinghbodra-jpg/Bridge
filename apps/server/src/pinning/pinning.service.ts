@@ -116,6 +116,15 @@ export class PinningService {
 
     const safeTake = Math.max(1, Math.min(take, PINNED_MESSAGES_MAX_TAKE));
 
+    if (cursor) {
+      const anchor = await this.prisma.pinnedMessage.findUnique({
+        where: { id: cursor }, select: { channelId: true },
+      });
+      if (!anchor || anchor.channelId !== channelId) {
+        throw new BadRequestException("Invalid cursor for this resource");
+      }
+    }
+
     const pinned = await this.prisma.pinnedMessage.findMany({
       where: { channelId },
       include: PINNED_MESSAGE_INCLUDE,

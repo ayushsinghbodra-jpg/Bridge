@@ -6,6 +6,7 @@ import { ServerService } from '../../src/server/server.service';
 import { InviteService } from '../../src/server/invite.service';
 import { MessageService } from '../../src/message/message/message.service';
 import { MentionServices } from '../../src/mentions/mention.service';
+import { DmService } from '../../src/dm/dm/dm.service';
 
 /** Required real-PostgreSQL verification; the offline harness cannot replace these tests. */
 describe('Phase 1 transactional consistency', () => {
@@ -43,6 +44,26 @@ describe('Phase 1 transactional consistency', () => {
     await expect(testDb.auditLog.create({ data: {
       serverId, actorId: ownerId, action: 'SERVER_UPDATED', metadata: { source: 'migration-test' },
     } })).resolves.toHaveProperty('action', 'SERVER_UPDATED');
+  });
+
+  it('rejects missing and foreign channel-history cursors', async () => {
+    const otherServer = await app.get(ServerService).create({ name: 'Other scope', visibility: 'private' }, ownerId);
+    const otherChannel = await testDb.channel.findFirstOrThrow({ where: { serverId: otherServer.id } });
+    const foreignMessage = await app.get(MessageService).send(otherChannel.id, ownerId, 'Other channel');
+    await expect(app.get(MessageService).list(channelId, ownerId, foreignMessage.id)).rejects.toThrow('Invalid cursor');
+    await expect(app.get(MessageService).list(channelId, ownerId, 'cl000000000000000000009999')).rejects.toThrow('Invalid cursor');
+  });
+
+  it('rejects a DM-history cursor belonging to another conversation', async () => {
+    const service = app.get(DmService);
+    const first = await service.createConversation(ownerId, 'DM', [firstId]);
+    const second = await service.createConversation(ownerId, 'DM', [secondId]);
+    const foreignMessage = await service.sendMessage(second.id, ownerId, 'Other conversation');
+    await expect(service.listMessages(first.id, ownerId, foreignMessage.id)).rejects.toThrow('Invalid cursor');
+  });
+
+  it('rejects private servers as public-discovery pagination anchors', async () => {
+    await expect(app.get(ServerService).listPublic(serverId)).rejects.toThrow('Invalid cursor');
   });
 
   it('allows exactly one concurrent claimant of a single-use invitation', async () => {

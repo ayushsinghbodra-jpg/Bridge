@@ -26,6 +26,7 @@ function load(relative, useBefore = true) {
   cache.set(key, mod);
   const localRequire = name => {
     if (name.startsWith('@nestjs/')) return framework;
+    if (name === '@prisma/client') return { Prisma: {} }; // Metadata only; database calls are explicit test doubles.
     if (name === '@bridge/types') return load('packages/types/src/socket.ts', false);
     if (name === 'zod' || name === 'crypto' || name.startsWith('node:')) return require(name);
     if (name.endsWith('access-revocations')) return load('apps/server/src/common/access-revocations.ts', false);
@@ -355,3 +356,56 @@ test('removing a DM participant immediately evicts their subscribed connection',
     assert.ok(client.leave.values.some(([room]) => room === `conversation:${channelId}`));
   } finally { cleanup(gateway); }
 });
+
+const cursorCases = [
+  { name: 'channel history', file: 'message/message/message', exported: 'MessageService', delegate: 'message', field: 'channelId', value: channelId,
+    invoke: (service, cursor) => service.list(channelId, userId, cursor) },
+  { name: 'DM history', file: 'dm/dm/dm', exported: 'DmService', delegate: 'directMessage', field: 'conversationId', value: channelId,
+    invoke: (service, cursor) => service.listMessages(channelId, userId, cursor) },
+  { name: 'pins', file: 'pinning/pinning', exported: 'PinningService', delegate: 'pinnedMessage', field: 'channelId', value: channelId,
+    invoke: (service, cursor) => service.listPinned(channelId, userId, cursor) },
+  { name: 'audit logs', file: 'audit/audit', exported: 'AuditLogService', delegate: 'auditLog', field: 'serverId', value: 'server',
+    invoke: (service, cursor) => service.list('server', userId, cursor) },
+  { name: 'server discovery', file: 'server/server', exported: 'ServerService', delegate: 'server', field: 'visibility', value: 'PUBLIC',
+    invoke: (service, cursor) => service.listPublic(cursor) },
+];
+function cursorFixture(config, anchor) {
+  const Service = load(`apps/server/src/${config.file}.service.ts`)[config.exported];
+  let reads = 0;
+  let queries = 0;
+  const db = {
+    [config.delegate]: {
+      findUnique: async () => { reads++; return anchor; },
+      findMany: async () => { queries++; return []; },
+    },
+    member: { findUnique: async () => ({ role: 'OWNER' }) },
+    conversationParticipant: { findUnique: async () => ({ id: 'participant' }) },
+  };
+  const membership = { assertMemberForChannel: async () => 'server' };
+  const service = new Service(db, {}, membership, {});
+  return { service, reads: () => reads, queries: () => queries };
+}
+for (const config of cursorCases) {
+  test(`${config.name}: rejects a missing cursor before querying a page`, async () => {
+    const f = cursorFixture(config, null);
+    await assert.rejects(config.invoke(f.service, messageId), /cursor/i);
+    assert.equal(f.queries(), 0);
+  });
+  test(`${config.name}: rejects a cursor from another resource scope`, async () => {
+    const f = cursorFixture(config, { [config.field]: config.field === 'visibility' ? 'PRIVATE' : 'other-resource' });
+    await assert.rejects(config.invoke(f.service, messageId), /cursor/i);
+    assert.equal(f.queries(), 0);
+  });
+  test(`${config.name}: accepts an existing cursor in its own scope`, async () => {
+    const f = cursorFixture(config, { [config.field]: config.value });
+    await config.invoke(f.service, messageId);
+    assert.equal(f.reads(), 1);
+    assert.equal(f.queries(), 1);
+  });
+  test(`${config.name}: first page needs no cursor lookup`, async () => {
+    const f = cursorFixture(config, null);
+    await config.invoke(f.service, undefined);
+    assert.equal(f.reads(), 0);
+    assert.equal(f.queries(), 1);
+  });
+}

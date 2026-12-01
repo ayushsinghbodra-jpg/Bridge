@@ -179,6 +179,15 @@ export class DmService {
   ): Promise<DmPage> {
     await this.assertParticipant(conversationId, userId);
 
+    if (cursor) {
+      const anchor = await this.prisma.directMessage.findUnique({
+        where: { id: cursor }, select: { conversationId: true },
+      });
+      if (!anchor || anchor.conversationId !== conversationId) {
+        throw new BadRequestException("Invalid cursor for this resource");
+      }
+    }
+
     const messages = await this.prisma.directMessage.findMany({
       where: { conversationId, deleted: false },
       include: {

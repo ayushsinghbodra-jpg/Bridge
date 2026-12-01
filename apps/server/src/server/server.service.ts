@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
   ConflictException,
+  BadRequestException,
 } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AnalyticsService } from "../analytics/analytics.service";
@@ -96,6 +97,15 @@ export class ServerService {
     cursor?: string,
     take = 20,
   ): Promise<{ servers: ServerResponse[]; nextCursor: string | null }> {
+    if (cursor) {
+      const anchor = await this.prisma.server.findUnique({
+        where: { id: cursor }, select: { visibility: true },
+      });
+      if (!anchor || anchor.visibility !== "PUBLIC") {
+        throw new BadRequestException("Invalid cursor for this resource");
+      }
+    }
+
     const servers = await this.prisma.server.findMany({
       where: { visibility: "PUBLIC" },
       include: { _count: { select: { members: true } } },
