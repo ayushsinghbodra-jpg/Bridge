@@ -26,7 +26,7 @@ function load(relative, useBefore = true) {
   cache.set(key, mod);
   const localRequire = name => {
     if (name.startsWith('@nestjs/')) return framework;
-    if (name === '@prisma/client') return { Prisma: {} }; // Metadata only; database calls are explicit test doubles.
+    if (name === '@prisma/client') return { Prisma: { PrismaClientKnownRequestError: class extends Error {} } }; // Metadata only; database calls are explicit test doubles.
     if (name === '@bridge/types') return load('packages/types/src/socket.ts', false);
     if (name === 'zod' || name === 'crypto' || name.startsWith('node:')) return require(name);
     if (name.endsWith('access-revocations')) return load('apps/server/src/common/access-revocations.ts', false);
@@ -409,3 +409,51 @@ for (const config of cursorCases) {
     assert.equal(f.queries(), 1);
   });
 }
+
+function pinFixture(storedChannel = channelId) {
+  const { PinningService } = load('apps/server/src/pinning/pinning.service.ts');
+  const actor = { id: userId, username: 'alice', displayName: 'Alice', avatarUrl: null };
+  const record = {
+    id: 'pin-record', channelId: storedChannel, messageId, pinnedBy: userId, pinnedByUser: actor, createdAt: new Date(),
+    message: { id: messageId, content: 'Pinned', createdAt: new Date(), author: actor },
+  };
+  let deletions = 0;
+  const verifyInclude = include => {
+    assert.ok(include.pinnedByUser, 'include must select the pinnedByUser relation');
+    assert.equal(include.pinnedBy, undefined, 'pinnedBy is a scalar, not a Prisma relation');
+  };
+  const db = {
+    member: { findUnique: async () => ({ role: 'OWNER' }) },
+    message: { findUnique: async () => ({ id: messageId, channelId, deleted: false }) },
+    pinnedMessage: {
+      count: async () => 0,
+      findUnique: async () => record,
+      create: async ({ data, include }) => { verifyInclude(include); assert.equal(data.pinnedBy, userId); return record; },
+      findMany: async ({ include }) => { verifyInclude(include); return [record]; },
+      delete: async ({ where, include }) => { deletions++; verifyInclude(include); assert.equal(where.id, record.id); return record; },
+    },
+  };
+  const service = new PinningService(db, { track() {} }, { assertMemberForChannel: async () => 'server' });
+  return { service, actor, deletions: () => deletions };
+}
+test('pin creation uses the Prisma user relation and preserves the public response', async () => {
+  const f = pinFixture();
+  const pin = await f.service.pin(channelId, messageId, userId);
+  assert.deepEqual(pin.pinnedBy, f.actor);
+});
+test('pin listing maps the Prisma user relation to its public author field', async () => {
+  const f = pinFixture();
+  const page = await f.service.listPinned(channelId, userId);
+  assert.deepEqual(page.messages[0].pinnedBy, f.actor);
+});
+test('unpin deletes the authorized stored pin and returns its user', async () => {
+  const f = pinFixture();
+  const pin = await f.service.unpin(channelId, messageId, userId);
+  assert.deepEqual(pin.pinnedBy, f.actor);
+  assert.equal(f.deletions(), 1);
+});
+test('moderation permissions in one channel cannot unpin a message in another', async () => {
+  const f = pinFixture('another-channel');
+  await assert.rejects(f.service.unpin(channelId, messageId, userId));
+  assert.equal(f.deletions(), 0);
+});

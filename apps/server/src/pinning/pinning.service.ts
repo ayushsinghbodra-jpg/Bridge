@@ -24,7 +24,7 @@ const PINNED_MESSAGE_INCLUDE = {
       },
     },
   },
-  pinnedBy: {
+  pinnedByUser: {
     select: { id: true, username: true, displayName: true, avatarUrl: true },
   },
 } as const;
@@ -85,9 +85,16 @@ export class PinningService {
     const serverId = await this.membership.assertMemberForChannel(channelId, userId);
     await this.assertModeratorOrHigher(serverId, userId);
 
+    const stored = await this.prisma.pinnedMessage.findUnique({
+      where: { messageId }, select: { id: true, channelId: true },
+    });
+    if (!stored || stored.channelId !== channelId) {
+      throw new NotFoundException("Message is not pinned in this channel");
+    }
+
     try {
       const pinned = await this.prisma.pinnedMessage.delete({
-        where: { messageId },
+        where: { id: stored.id },
         include: PINNED_MESSAGE_INCLUDE,
       });
 
@@ -166,14 +173,14 @@ export class PinningService {
       createdAt: Date;
       author: { id: string; username: string; displayName: string | null; avatarUrl: string | null };
     };
-    pinnedBy: { id: string; username: string; displayName: string | null; avatarUrl: string | null };
+    pinnedByUser: { id: string; username: string; displayName: string | null; avatarUrl: string | null };
   }): PinnedMessageResponse {
     return {
       id: pinned.id,
       channelId: pinned.channelId,
       messageId: pinned.messageId,
       createdAt: pinned.createdAt.toISOString(),
-      pinnedBy: pinned.pinnedBy,
+      pinnedBy: pinned.pinnedByUser,
       message: {
         id: pinned.message.id,
         content: pinned.message.content,

@@ -1,0 +1,13 @@
+FAIL server apps/server/src/pinning/pinning.service.spec.ts
+  ● Test suite failed to run
+
+    apps/server/src/pinning/pinning.service.spec.ts:2:95 - error TS2307: Cannot find module '@nestjs/common' or its corresponding type declarations.
+
+    2 import { NotFoundException, ForbiddenException, BadRequestException, ConflictException } from '@nestjs/common';
+                                                                                                    ~~~~~~~~~~~~~~~~
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        3.815 s
+Ran all test suites within paths "apps/server/src/pinning/pinning.service.spec.ts".

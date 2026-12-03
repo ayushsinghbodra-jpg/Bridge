@@ -1,4 +1,4 @@
-# Bridge hardening report — 2026-12-01
+# Bridge hardening report — updated 2026-12-03
 
 **The complete seven-phase request is not finished. Phase 1 changes are prepared and locally committed, with limited verification. Phase 1 has not passed its integration gate; Phases 2–7 were not started as implementation phases. Nothing was pushed.**
 
@@ -10,9 +10,9 @@ See [BASELINE.md](BASELINE.md) for checks before application changes. The baseli
 
 | Command/check | Actual result | Evidence |
 | --- | --- | --- |
-| `npm run test:security-unit` | PASS: 47 tests, 0 failures | [Output](verification/phase1-unit-after.txt), [test source](../scripts/security-regression.test.cjs) |
+| `npm run test:security-unit` | PASS: 51 tests, 0 failures | [Output](verification/phase1-unit-after.txt), [test source](../scripts/security-regression.test.cjs) |
 | `npm run check:shared-types` | PASS: production shared types in isolation | [Output](verification/shared-types.txt), [checker](../scripts/check-shared-types.cjs) |
-| TypeScript `transpileModule` syntax diagnostics on changed `.ts` files | 0 diagnostics across 25 files; **not** a type check | [Output](verification/syntax.txt) |
+| TypeScript `transpileModule` syntax diagnostics on changed `.ts` files | 0 diagnostics across 26 files; **not** a type check | [Output](verification/syntax.txt) |
 | `npm run build` | FAIL, exit 1: missing dependency type definitions, first failed workspace `@bridge/config` | [Output](verification/build.txt) |
 | `npm run type-check` | FAIL, exit 2: missing dependency type definitions, failed workspace `@bridge/logger` | [Output](verification/full-type-check.txt) |
 | `npm run lint` | FAIL, exit 127: ESLint unavailable | [Output](verification/lint.txt) |
@@ -29,6 +29,7 @@ Recorded failing-before checks:
 - [Original security checks](verification/security-before.txt): 19 checks, 16 failures and 3 passes against baseline source. These expose unauthorized joins/typing/voice, forged-channel routing, removed-author mutations, private direct joining and DM typing. The comparison uses baseline source snapshots, not the current implementation.
 - [Message consistency checks before the fix](verification/consistency-before.txt): 23 checks, 4 failures covering required mention rollback, transaction propagation, optional analytics failure and edit reconciliation.
 - [Invite check before the fix](verification/invite-before.txt): 24 checks, 1 failure for two claimants taking the last use. This is a persistence-double check, not a real database concurrency measurement.
+- [Pins checks before the fix](verification/pins-before.txt): 51 checks, 4 failures and 47 passes. New cases confirm the pre-existing scalar/relation mismatch and prevent cross-channel unpinning; all 51 isolated checks now pass.
 - [Cursor checks before the fix](verification/cursor-before.txt): 47 checks, 15 failures and 32 passes. Missing, foreign-scope and valid scoped anchors are exercised across all five paginated resources; all 47 checks now pass with the same framework/persistence isolation limits.
 - [DM eviction before the fix](verification/dm-eviction-before.txt): 27 checks, 1 failure for removed participants retaining their subscription.
 
@@ -46,6 +47,7 @@ Recorded failing-before checks:
 | 1.3 Socket and pagination validation | Partly done | All registered chat/DM payloads use shared Zod schemas: CUID shape, bounded content and WebRTC data. Pagination accepts integer sizes 1–100 and CUID-shaped cursors; pins/audit retain their previous default of 20. Test: `socket schemas bound content, IDs, descriptions and pagination`. **Cursor existence and channel/conversation/pin/audit/public-discovery scope are checked in services. HTTP pipe wiring and complete malformed-input integration tests remain unverified.** |
 | 1.4 Atomic invite claims | Partly done | A conditional parameterized PostgreSQL UPDATE checks live expiry and remaining uses inside the same transaction as membership creation. Offline last-use test passes. Real concurrent-claim and membership-failure rollback tests are in [phase1-consistency.e2e-spec.ts](../apps/server/test/integration/phase1-consistency.e2e-spec.ts), but did not execute. |
 | 1.5 Message/mention consistency | Partly done | Message creation and required mention resolution/writes share a Prisma transaction. Edits replace mentions in that transaction. Send analytics failures are logged without failing an already committed send. Four focused before/after tests pass. Real rollback/edit-reconciliation tests are prepared but did not execute. No notification feature was added. |
+| Additional pins relation and unpin scope defects | Partly done | Source inspection confirmed Prisma declares the `pinnedBy` scalar and `pinnedByUser` relation, while the old include/mapper treated the scalar as a relation. The internal mapping is corrected and the public `pinnedBy` user response is preserved. Unpinning now loads the stored pin, checks its channel, then deletes that authorized record by ID. Four isolated regressions pass; normal Jest pins suite cannot load due to missing Nest dependencies ([output](verification/pins-jest-blocked.txt)). Real roundtrip and cross-server tests are prepared but unexecuted. |
 | Additional confirmed private-server join bypass | Partly done | Direct membership joining now rejects private servers; authorized invitation joining remains available. Existing private-server fixtures now use invitations without removing their assertions. Offline regression passes. Real integration run blocked. |
 
 Relevant code: [chat gateway](../apps/server/src/message/message/chat.gateway.ts), [DM gateway](../apps/server/src/dm/dm/dm.gateway.ts), [message service](../apps/server/src/message/message/message.service.ts), [mention service](../apps/server/src/mentions/mention.service.ts), [invite service](../apps/server/src/server/invite.service.ts), [payload schemas](../packages/types/src/socket.ts).
@@ -62,6 +64,8 @@ Required integration tests prepared:
 - `rejects missing and foreign channel-history cursors`.
 - `rejects a DM-history cursor belonging to another conversation`.
 - `rejects private servers as public-discovery pagination anchors`.
+- `pins and unpins with the declared Prisma user relation and the public user response`.
+- `cannot use moderator rights in one channel to unpin from another server`.
 
 **Migrations**
 
@@ -163,6 +167,10 @@ All frontend completion items below are **Not done in this pass**. `apps/web` ha
 **Latest environment recheck**
 
 After the next request to complete all units, `npm ping --fetch-retries=0 --fetch-timeout=10000` again failed with EAI_AGAIN for registry.npmjs.org. Docker again denied access to /var/run/docker.sock; no psql/postgres executable is available. Phase 1 cursor work continued locally, but the real integration gate remains blocked.
+
+**2026-12-03 permission rejection**
+
+A fresh normal npm connectivity check again failed with EAI_AGAIN; Docker access was denied and PostgreSQL is absent. The user authorized downloading dependencies. An out-of-sandbox `npm ping` request was then rejected by automatic approval review before execution: this session has `sandbox_approval: false`. No separate permission-request tool is exposed. The supplied password was not used or stored. Network/session permissions must be changed externally before dependency downloads can run here.
 
 **Human setup required to resume verification**
 

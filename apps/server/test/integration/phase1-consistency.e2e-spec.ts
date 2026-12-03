@@ -7,6 +7,7 @@ import { InviteService } from '../../src/server/invite.service';
 import { MessageService } from '../../src/message/message/message.service';
 import { MentionServices } from '../../src/mentions/mention.service';
 import { DmService } from '../../src/dm/dm/dm.service';
+import { PinningService } from '../../src/pinning/pinning.service';
 
 /** Required real-PostgreSQL verification; the offline harness cannot replace these tests. */
 describe('Phase 1 transactional consistency', () => {
@@ -64,6 +65,26 @@ describe('Phase 1 transactional consistency', () => {
 
   it('rejects private servers as public-discovery pagination anchors', async () => {
     await expect(app.get(ServerService).listPublic(serverId)).rejects.toThrow('Invalid cursor');
+  });
+
+  it('pins and unpins with the declared Prisma user relation and the public user response', async () => {
+    const message = await app.get(MessageService).send(channelId, ownerId, 'Pin roundtrip');
+    const pins = app.get(PinningService);
+    const pinned = await pins.pin(channelId, message.id, ownerId);
+    expect(pinned.pinnedBy.id).toBe(ownerId);
+    expect((await pins.listPinned(channelId, ownerId)).messages[0].pinnedBy.id).toBe(ownerId);
+    expect((await pins.unpin(channelId, message.id, ownerId)).pinnedBy.id).toBe(ownerId);
+    expect(await testDb.pinnedMessage.count({ where: { messageId: message.id } })).toBe(0);
+  });
+
+  it('cannot use moderator rights in one channel to unpin from another server', async () => {
+    const otherServer = await app.get(ServerService).create({ name: 'Private pin scope', visibility: 'private' }, firstId);
+    const otherChannel = await testDb.channel.findFirstOrThrow({ where: { serverId: otherServer.id } });
+    const message = await app.get(MessageService).send(otherChannel.id, firstId, 'Other server pin');
+    const pins = app.get(PinningService);
+    const pin = await pins.pin(otherChannel.id, message.id, firstId);
+    await expect(pins.unpin(channelId, message.id, ownerId)).rejects.toThrow('not pinned in this channel');
+    expect(await testDb.pinnedMessage.findUnique({ where: { id: pin.id } })).not.toBeNull();
   });
 
   it('allows exactly one concurrent claimant of a single-use invitation', async () => {
