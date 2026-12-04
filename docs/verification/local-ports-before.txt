@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: Bridge frontend does not use the port currently serving Grafana
+not ok 1 - Bridge frontend does not use the port currently serving Grafana
+  ---
+  duration_ms: 8.139717
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/local-ports.test.cjs:12:1'
+  failureType: 'testCodeFailure'
+  error: 'Expected "actual" to be strictly unequal to: 3001'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3001
+  actual: 3001
+  operator: 'notStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/local-ports.test.cjs:13:10)
+    Test.runInAsyncScope (node:async_hooks:206:9)
+    Test.run (node:internal/test_runner/test:796:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:527:18)
+    node:internal/test_runner/harness:255:12
+    node:internal/process/task_queues:140:7
+    AsyncResource.runInAsyncScope (node:async_hooks:206:9)
+    AsyncResource.runMicrotask (node:internal/process/task_queues:137:8)
+  ...
+# Subtest: development, start and preview use the same frontend port
+not ok 2 - development, start and preview use the same frontend port
+  ---
+  duration_ms: 1.660936
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/local-ports.test.cjs:15:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    3000 !== 3001
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3001
+  actual: 3000
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/local-ports.test.cjs:16:10)
+    Test.runInAsyncScope (node:async_hooks:206:9)
+    Test.run (node:internal/test_runner/test:796:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:527:18)
+    Test.postRun (node:internal/test_runner/test:889:19)
+    Test.run (node:internal/test_runner/test:835:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: HTTP and both socket namespaces allow the configured frontend origin by default
+not ok 3 - HTTP and both socket namespaces allow the configured frontend origin by default
+  ---
+  duration_ms: 2.350894
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/local-ports.test.cjs:19:1'
+  failureType: 'testCodeFailure'
+  error: 'apps/server/src/main.ts'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'http://localhost:3001'
+  actual: 'http://localhost:3000'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/local-ports.test.cjs:22:12)
+    Test.runInAsyncScope (node:async_hooks:206:9)
+    Test.run (node:internal/test_runner/test:796:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:527:18)
+    Test.postRun (node:internal/test_runner/test:889:19)
+    Test.run (node:internal/test_runner/test:835:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: Docker exposes the frontend on the same host port as local development
+ok 4 - Docker exposes the frontend on the same host port as local development
+  ---
+  duration_ms: 2.31689
+  ...
+# Subtest: example environment config points to the same frontend origin
+ok 5 - example environment config points to the same frontend origin
+  ---
+  duration_ms: 1.630468
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 2
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 57.589341

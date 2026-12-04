@@ -27,7 +27,7 @@ interface VoiceUser {
 
 @WebSocketGateway({
   cors: {
-    origin: process.env.FRONTEND_URL ?? "http://localhost:3001",
+    origin: process.env.FRONTEND_URL ?? "http://localhost:3101",
     credentials: true,
   },
   namespace: "/chat",

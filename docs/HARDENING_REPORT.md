@@ -11,6 +11,7 @@ See [BASELINE.md](BASELINE.md) for checks before application changes. The baseli
 | Command/check | Actual result | Evidence |
 | --- | --- | --- |
 | `npm run test:security-unit` | PASS: 51 tests, 0 failures | [Output](verification/phase1-unit-after.txt), [test source](../scripts/security-regression.test.cjs) |
+| `npm run test:local-ports` | PASS: 5 static configuration checks; 3 failed before the port fix | [Before](verification/local-ports-before.txt), [after](verification/local-ports-after.txt), [test source](../scripts/local-ports.test.cjs) |
 | `npm run test:homepage` | PASS: 2 React SSR checks; both failed against the placeholder homepage | [Before](verification/homepage-before.txt), [after](verification/homepage-after.txt), [test source](../scripts/homepage-regression.test.cjs) |
 | `npm run check:shared-types` | PASS: production shared types in isolation | [Output](verification/shared-types.txt), [checker](../scripts/check-shared-types.cjs) |
 | TypeScript `transpileModule` syntax diagnostics on changed `.ts` files | 0 diagnostics across 26 files; **not** a type check | [Output](verification/syntax.txt) |
@@ -80,7 +81,7 @@ First apply the complete history to a newly created disposable database, then re
 | --- | --- | --- |
 | 2.1 Shared HTTP/socket publish workflow for create/edit/delete | Not done | HTTP broadcast gap remains; no shared publishing workflow added. |
 | 2.2 Client message IDs and backend idempotency | Not done | No author/channel/client-ID uniqueness migration or retry workflow added. |
-| 2.3 Sending/sent/failed UI, Retry and Discard | Not done | `apps/web` unchanged. |
+| 2.3 Sending/sent/failed UI, Retry and Discard | Not done | Message UI unchanged. |
 | 2.4 Per-channel state, stale fetch protection, edit/delete listeners, stable ordering | Not done | `apps/web` unchanged; original message store/hook behavior remains. |
 | 2.5 Re-authentication, room rejoin and missed-history recovery for chat/DM | Not done | No recovery protocol or reconnect E2E implemented. |
 | 2.4b Multiple tabs/devices | Partly done | Both gateways now maintain sets of connections; disconnect removes only that connection. Offline revocation test covers the remaining tab. Voice policy is documented as one active device per user. Real two-tab delivery and voice device-transfer integration checks remain unverified. |
@@ -107,6 +108,10 @@ The feature completion items below remain **Not done in this pass**. Following a
 **2026-12-04 homepage fix**
 
 Confirmed the root page only rendered “Bridge Home” and offered no way to reach registration. Added clear account creation and sign-in links, preserving the existing registration/login routes and password form. `npm run test:homepage` renders the actual TSX component using React SSR: 2 failures before, 2 passes after. This does not start the application or verify signup against the backend. No dependencies added and nothing pushed.
+
+**2026-12-04 Grafana port conflict**
+
+The user confirmed `http://localhost:3001/login` displays Grafana. Bridge previously used that frontend port. Configured frontend development/start/preview and the Docker host mapping to 3101, aligned HTTP and both socket default origins, and updated the existing local frontend-origin env settings and sample. The API remains configured for 3000. Local startup instructions are in README. Five configuration checks pass (3 failures before), and the 51 isolated security checks still pass. A new frontend start attempt uses `next dev -p 3101` but exits 127 because Next is unavailable. Bridge has not been started, and availability of host port 3101 has not been verified. No Grafana process was stopped.
 
 **Phase 4: auth and account recovery**
 

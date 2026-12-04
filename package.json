@@ -13,6 +13,7 @@
     "test": "turbo run test",
     "test:security-unit": "node scripts/security-regression.test.cjs",
     "test:homepage": "node scripts/homepage-regression.test.cjs",
+    "test:local-ports": "node scripts/local-ports.test.cjs",
     "check:shared-types": "node scripts/check-shared-types.cjs"
   },
   "devDependencies": {

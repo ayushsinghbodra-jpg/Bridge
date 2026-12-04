@@ -13,7 +13,7 @@ async function bootstrap() {
 
   // CORS — only allow requests from the actual frontend origin.
   app.enableCors({
-    origin: process.env.FRONTEND_URL ?? "http://localhost:3000",
+    origin: process.env.FRONTEND_URL ?? "http://localhost:3101",
     credentials: true,
   });
 

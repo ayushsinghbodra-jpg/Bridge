@@ -4,10 +4,10 @@
   "description": "Bridge Discord Clone - Web Frontend",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3001",
+    "dev": "next dev -p 3101",
     "build": "next build",
-    "start": "next start",
-    "preview": "next start",
+    "start": "next start -p 3101",
+    "preview": "next start -p 3101",
     "type-check": "tsc --noEmit",
     "lint": "eslint src/**/*.{ts,tsx}",
     "test": "jest --passWithNoTests"

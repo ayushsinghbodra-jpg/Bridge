@@ -1,0 +1,39 @@
+
+> test:local-ports
+> node scripts/local-ports.test.cjs
+
+TAP version 13
+# Subtest: Bridge frontend does not use the port currently serving Grafana
+ok 1 - Bridge frontend does not use the port currently serving Grafana
+  ---
+  duration_ms: 2.28908
+  ...
+# Subtest: development, start and preview use the same frontend port
+ok 2 - development, start and preview use the same frontend port
+  ---
+  duration_ms: 0.511746
+  ...
+# Subtest: HTTP and both socket namespaces allow the configured frontend origin by default
+ok 3 - HTTP and both socket namespaces allow the configured frontend origin by default
+  ---
+  duration_ms: 3.380352
+  ...
+# Subtest: Docker exposes the frontend on the same host port as local development
+ok 4 - Docker exposes the frontend on the same host port as local development
+  ---
+  duration_ms: 1.186497
+  ...
+# Subtest: example environment config points to the same frontend origin
+ok 5 - example environment config points to the same frontend origin
+  ---
+  duration_ms: 1.54013
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 30.103374
