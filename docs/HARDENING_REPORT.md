@@ -210,3 +210,29 @@ A fresh normal npm connectivity check again failed with EAI_AGAIN; Docker access
 5. After Phase 1 passes, continue Phase 2. Later phases still need implementation before SMTP, storage, TURN or production-hosting configuration can be exercised.
 
 No push, deploy, real-email send, system permission change, database migration execution or destructive database operation occurred. All implementation commits are local.
+
+### Dependency recovery — December 4, latest result
+
+This supersedes the earlier statement that the dependency tree could not be restored.
+
+- Preserved failed dependency directories under ignored `.cache/`; no source, lockfile or database data was deleted. The initial failed root tree is `.cache/node_modules.failed-20261204-login`.
+- Verified 717 applicable archive integrity hashes against the lockfile. Another 23 lockfile entries lack archive URLs/integrity; recovered their registry metadata and matching archive hashes from the existing npm cache. Used a temporary writable cache under `/tmp/bridge-npm-recovery-cache`; no dependency versions or lockfile entries changed.
+- `npm ci --offline --ignore-scripts --cache /tmp/bridge-npm-recovery-cache --logs-dir=/tmp/bridge-dependency-recovery-logs --no-audit --no-fund --fetch-retries=0`: exit 0, **added 752 packages in 28s**. Installation hooks remain incomplete.
+- `npm rebuild` with cached Prisma engine overrides: exit 1, esbuild binary validation `spawnSync ... EPERM`. Original engine binary SHA256 checks passed before copying them into the restored dependency tree.
+- Explicit Prisma generation loaded the schema but produced no usable generated client; `node scripts/verify-prisma-client.cjs` exits 1 and reports all 18 missing models. Do not infer generation success from the CLI exit alone.
+- `node scripts/workspace-resolution.test.cjs`: 2 passed. `node scripts/prisma-client-check.test.cjs`: 4 passed (guard behavior; not proof of a usable generated client).
+- `npm run test --workspace=@bridge/web -- --runInBand src/services/services.spec.ts src/features/auth/auth-forms.spec.tsx`: 2 suites, 17 tests passed.
+- Shared package TypeScript build (`tsc -b packages/types packages/contracts packages/utils packages/constants packages/logger packages/config`): exit 0.
+- `npm run dev --workspace=@bridge/web`: exit 1, `listen EPERM ... :3101`. This execution environment still cannot host the app. PostgreSQL connectivity and end-to-end login remain unverified.
+- Preserved existing user edits in `apps/server/tsconfig.json` and `apps/web/next-env.d.ts`. The former specifies `ignoreDeprecations: "6.0"`, while restored TypeScript is 5.9.3. For the existing ts-node development command, temporarily override this using `TS_NODE_COMPILER_OPTIONS='{"ignoreDeprecations":"5.0"}'`; a permanent change to the user's configuration was not made here.
+
+Next steps in a normal user terminal, with both dev servers stopped:
+
+```bash
+cd /run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge
+npm rebuild && TS_NODE_COMPILER_OPTIONS='{"ignoreDeprecations":"5.0"}' npm run dev --workspace=@bridge/server
+```
+
+The predev command generates and verifies Prisma Client before building shared packages. Wait for backend startup to succeed. PostgreSQL must be reachable with the existing local configuration; this recovery has not applied migrations or changed database data. In a second terminal, start `npm run dev --workspace=@bridge/web` from the same repository, without another install. Open `http://localhost:3101/register`.
+
+No push occurred. The remaining hardening phases retain their earlier incomplete statuses.
