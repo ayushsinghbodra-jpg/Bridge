@@ -8,6 +8,7 @@ const nextConfig = {
   output: 'standalone',
   // Trace deps from the monorepo root so standalone output lands at a stable path in Docker.
   outputFileTracingRoot: monorepoRoot,
+  turbopack: { root: monorepoRoot },
 };
 
 module.exports = nextConfig;

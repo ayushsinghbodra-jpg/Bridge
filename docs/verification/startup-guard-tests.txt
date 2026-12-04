@@ -1,0 +1,30 @@
+TAP version 13
+# Subtest: rejects the ungenerated Prisma placeholder
+ok 1 - rejects the ungenerated Prisma placeholder
+  ---
+  duration_ms: 7.944887
+  ...
+# Subtest: rejects a stale client missing a current schema model
+ok 2 - rejects a stale client missing a current schema model
+  ---
+  duration_ms: 0.85045
+  ...
+# Subtest: accepts a client with all current schema models
+ok 3 - accepts a client with all current schema models
+  ---
+  duration_ms: 0.731706
+  ...
+# Subtest: does not report success when schema parsing finds no models
+ok 4 - does not report success when schema parsing finds no models
+  ---
+  duration_ms: 1.689661
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 51.601791

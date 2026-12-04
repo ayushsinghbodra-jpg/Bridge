@@ -1,0 +1,41 @@
+TAP version 13
+# Subtest: Turbopack resolves from the Bridge monorepo containing shared dependencies
+not ok 1 - Turbopack resolves from the Bridge monorepo containing shared dependencies
+  ---
+  duration_ms: 5.294233
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/workspace-resolution.test.cjs:9:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/workspace-resolution.test.cjs:10:10)
+    Test.runInAsyncScope (node:async_hooks:206:9)
+    Test.run (node:internal/test_runner/test:796:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:527:18)
+    node:internal/test_runner/harness:255:12
+    node:internal/process/task_queues:140:7
+    AsyncResource.runInAsyncScope (node:async_hooks:206:9)
+    AsyncResource.runMicrotask (node:internal/process/task_queues:137:8)
+  ...
+# Subtest: Next and Socket.IO runtime dependencies resolve from the web workspace
+ok 2 - Next and Socket.IO runtime dependencies resolve from the web workspace
+  ---
+  duration_ms: 21.487769
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 48.621397

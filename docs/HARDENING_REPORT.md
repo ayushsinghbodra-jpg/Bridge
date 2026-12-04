@@ -6,11 +6,14 @@ The user's existing `apps/server/tsconfig.json` change remains uncommitted and u
 
 **Evidence and verification limits**
 
-See [BASELINE.md](BASELINE.md) for checks before application changes. The baseline dependency installation failed, so there is no passing full-application baseline against which to claim an application-wide improvement.
+See [BASELINE.md](BASELINE.md) for checks before application changes. The full-workspace failure rows below are historical checks from the incomplete installation; dependency availability subsequently changed. The 2026-12-04 login follow-up records the newer focused tests and current startup blockers separately. The baseline dependency installation failed, so there is no passing full-application baseline against which to claim an application-wide improvement.
 
 | Command/check | Actual result | Evidence |
 | --- | --- | --- |
 | `npm run test:security-unit` | PASS: 51 tests, 0 failures | [Output](verification/phase1-unit-after.txt), [test source](../scripts/security-regression.test.cjs) |
+| Frontend services and auth forms: Jest, `--runInBand` | PASS: 17 tests in 2 suites | [Before new error handling](verification/login-before.txt), [after](verification/login-after.txt) |
+| `npm run test:startup` | PASS: 4 model-presence guard tests | [Output](verification/startup-guard-tests.txt) |
+| `npm run test:workspace` | PASS: 2 workspace/root and selected runtime dependency checks | [Before](verification/workspace-before.txt), [after](verification/workspace-after.txt) |
 | `npm run test:local-ports` | PASS: 5 static configuration checks; 3 failed before the port fix | [Before](verification/local-ports-before.txt), [after](verification/local-ports-after.txt), [test source](../scripts/local-ports.test.cjs) |
 | `npm run test:homepage` | PASS: 2 React SSR checks; both failed against the placeholder homepage | [Before](verification/homepage-before.txt), [after](verification/homepage-after.txt), [test source](../scripts/homepage-regression.test.cjs) |
 | `npm run check:shared-types` | PASS: production shared types in isolation | [Output](verification/shared-types.txt), [checker](../scripts/check-shared-types.cjs) |
@@ -112,6 +115,22 @@ Confirmed the root page only rendered “Bridge Home” and offered no way to re
 **2026-12-04 Grafana port conflict**
 
 The user confirmed `http://localhost:3001/login` displays Grafana. Bridge previously used that frontend port. Configured frontend development/start/preview and the Docker host mapping to 3101, aligned HTTP and both socket default origins, and updated the existing local frontend-origin env settings and sample. The API remains configured for 3000. Local startup instructions are in README. Five configuration checks pass (3 failures before), and the 51 isolated security checks still pass. A new frontend start attempt uses `next dev -p 3101` but exits 127 because Next is unavailable. Bridge has not been started, and availability of host port 3101 has not been verified. No Grafana process was stopped.
+
+**2026-12-04 login/startup follow-up**
+
+The user confirmed the new connection-error message, then supplied terminal logs: an `npm ci` failed with ENOTEMPTY before backend startup; other runs succeeded, while an active frontend subsequently lost `debug`, `engine.io-client` and Next resolution. Repeated installs while development processes run explain the disappearing dependencies. npm documents that `npm ci` removes an existing dependency tree before installing ([npm documentation](https://docs.npmjs.com/cli/v10/commands/npm-ci/)). No direct `debug`/`engine.io-client` dependency or forced audit fix was added.
+
+Changes prepared:
+
+- API fetch failures now produce a specific connection error. Unexpected HTML and invalid JSON produce response errors, while real 401/validation messages remain visible. Abort and 204 behavior have regression checks. Login errors are accessible alerts, and failed login does not navigate to the dashboard.
+- Confirmed stale shared-package exports caused backend TS2305 errors. The tracked shared-types config used `ignoreDeprecations: "6.0"` with installed TypeScript 5.9.3; a real build failed TS5103 before changing that package setting to `5.0`. Its build then succeeded and the new schemas exported correctly.
+- Backend `predev` now generates Prisma Client, checks that all schema model names exist, and builds shared packages before starting Nest. The model-presence check is not a database/schema equivalence check. The user's separate existing server tsconfig change was preserved.
+- The installed Prisma Client was a placeholder with zero generated models. Generation attempts here exited without a usable client; the new guard correctly rejects that state. The latest backend preparation check remains a failure, not a successful API start ([output](verification/login-backend-preparation.txt)). No migration, reset, account creation or password change was executed.
+- Turbopack now uses the explicit Bridge monorepo root, matching the existing tracing root, as supported by [Next.js documentation](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#root-directory). Static root and selected dependency resolution checks pass; this is not a successful browser/bundler run.
+
+Verification: the initial frontend regression run had 5 failing checks out of 14. After the changes, 17 tests pass in the real frontend Jest/React environment, including three further compatibility checks. Four model guard tests and two workspace configuration/resolution tests pass. A shared dependency build succeeded. Dependency links disappeared again while another install was running; coordinated startup needs one completed install with both dev servers stopped.
+
+**Login is not yet verified end to end.** Wait for a single successful install, then start only the backend and require its ready message before starting the frontend in another terminal. Do not run an installer in that second terminal. The requested user-side backend output is still needed after the installation stabilizes.
 
 **Phase 4: auth and account recovery**
 

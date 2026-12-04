@@ -14,6 +14,8 @@
     "test:security-unit": "node scripts/security-regression.test.cjs",
     "test:homepage": "node scripts/homepage-regression.test.cjs",
     "test:local-ports": "node scripts/local-ports.test.cjs",
+    "test:startup": "node scripts/prisma-client-check.test.cjs",
+    "test:workspace": "node scripts/workspace-resolution.test.cjs",
     "check:shared-types": "node scripts/check-shared-types.cjs"
   },
   "devDependencies": {
