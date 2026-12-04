@@ -1,6 +1,6 @@
-# Bridge hardening report — updated 2026-12-03
+# Bridge hardening report — updated 2026-12-04
 
-**The complete seven-phase request is not finished. Phase 1 changes are prepared and locally committed, with limited verification. Phase 1 has not passed its integration gate; Phases 2–7 were not started as implementation phases. Nothing was pushed.**
+**The complete seven-phase request is not finished. Phase 1 changes are prepared and locally committed, with limited verification. Phase 1 has not passed its integration gate; Later-phase feature completion remains pending; the 2026-12-04 homepage navigation fix is recorded separately below. Nothing was pushed.**
 
 The user's existing `apps/server/tsconfig.json` change remains uncommitted and untouched. No dependencies were added or dependency versions changed. New scripts use the existing TypeScript dependency, real Zod schemas and Node's test runner. No supplied password was used or placed in files.
 
@@ -11,6 +11,7 @@ See [BASELINE.md](BASELINE.md) for checks before application changes. The baseli
 | Command/check | Actual result | Evidence |
 | --- | --- | --- |
 | `npm run test:security-unit` | PASS: 51 tests, 0 failures | [Output](verification/phase1-unit-after.txt), [test source](../scripts/security-regression.test.cjs) |
+| `npm run test:homepage` | PASS: 2 React SSR checks; both failed against the placeholder homepage | [Before](verification/homepage-before.txt), [after](verification/homepage-after.txt), [test source](../scripts/homepage-regression.test.cjs) |
 | `npm run check:shared-types` | PASS: production shared types in isolation | [Output](verification/shared-types.txt), [checker](../scripts/check-shared-types.cjs) |
 | TypeScript `transpileModule` syntax diagnostics on changed `.ts` files | 0 diagnostics across 26 files; **not** a type check | [Output](verification/syntax.txt) |
 | `npm run build` | FAIL, exit 1: missing dependency type definitions, first failed workspace `@bridge/config` | [Output](verification/build.txt) |
@@ -86,7 +87,7 @@ First apply the complete history to a newly created disposable database, then re
 
 **Phase 3: connect backend features to UI**
 
-All frontend completion items below are **Not done in this pass**. `apps/web` has no changes relative to the baseline. Existing backend support remains insufficient evidence of working browser flows.
+The feature completion items below remain **Not done in this pass**. Following a separate report of missing account creation, the placeholder homepage was replaced with explicit Create account (`/register`) and Sign in (`/login`) links. The existing registration form already contains Password and Confirm Password inputs. Two real React server-render tests cover navigation; browser/API registration has not been verified. Existing backend support remains insufficient evidence of working browser flows.
 
 | Item | Status | Remaining work |
 | --- | --- | --- |
@@ -100,8 +101,12 @@ All frontend completion items below are **Not done in this pass**. `apps/web` ha
 | Profile settings | Not done | The placeholder Save still does not persist the profile. |
 | Direct/group DM UI | Not done | Sidebar, start DM, groups, `/dm` frontend connection, typing, receipts and unread counts. |
 | Friends, if time allows | Not done | No friends feature is claimed from the schema alone. |
-| Server/channel/member/role management | Not done | Existing partial UI unchanged; requested management flows not completed. |
+| Server/channel/member/role management | Not done | Existing partial management UI unchanged; requested management flows not completed. |
 | Browser E2E registration → invite → chat actions → DM → reconnect | Not done | Playwright was not added and the requested browser flow was not run. |
+
+**2026-12-04 homepage fix**
+
+Confirmed the root page only rendered “Bridge Home” and offered no way to reach registration. Added clear account creation and sign-in links, preserving the existing registration/login routes and password form. `npm run test:homepage` renders the actual TSX component using React SSR: 2 failures before, 2 passes after. This does not start the application or verify signup against the backend. No dependencies added and nothing pushed.
 
 **Phase 4: auth and account recovery**
 

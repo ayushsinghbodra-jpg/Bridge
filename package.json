@@ -12,6 +12,7 @@
     "type-check": "turbo run type-check",
     "test": "turbo run test",
     "test:security-unit": "node scripts/security-regression.test.cjs",
+    "test:homepage": "node scripts/homepage-regression.test.cjs",
     "check:shared-types": "node scripts/check-shared-types.cjs"
   },
   "devDependencies": {
