@@ -6,6 +6,7 @@
   "main": "dist/main.js",
   "type": "commonjs",
   "scripts": {
+    "predev": "prisma generate --schema prisma/schema.prisma && node ../../scripts/verify-prisma-client.cjs && tsc -b ../../packages/types ../../packages/contracts ../../packages/utils ../../packages/constants ../../packages/logger ../../packages/config",
     "dev": "ts-node -r tsconfig-paths/register src/main.ts",
     "build": "tsc",
     "start": "node dist/main.js",
