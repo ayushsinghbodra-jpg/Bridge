@@ -10,6 +10,14 @@ describe("ChatGateway security boundary", () => {
   let prisma: any;
   let client: any;
   let transport: any;
+  // Runs the gateway's real Socket.IO auth middleware for a client.
+  const connect = (socket: unknown) =>
+    new Promise<void>((resolve, reject) => {
+      let middleware!: (s: unknown, next: (err?: Error) => void) => void;
+      gateway.afterInit({ use: (fn: typeof middleware) => (middleware = fn) } as any);
+      middleware(socket, (err) => (err ? reject(err) : resolve()));
+    });
+
   beforeEach(async () => {
     prisma = {
       user: { findUnique: jest.fn().mockResolvedValue({ id: userId, username: "alice", displayName: null }) },
@@ -25,7 +33,7 @@ describe("ChatGateway security boundary", () => {
     transport = { to: jest.fn().mockReturnValue({ emit: jest.fn() }) };
     gateway = new ChatGateway({ verify: () => ({ sub: userId }) } as any, {} as any, prisma);
     gateway.server = transport;
-    await gateway.handleConnection(client);
+    await connect(client);
   });
 
   afterEach(() => gateway.onModuleDestroy());
@@ -55,7 +63,7 @@ describe("ChatGateway security boundary", () => {
   it("does not relay an offer between users outside an authorized voice room", async () => {
     const target = { ...client, id: "socket-2", handshake: { auth: { token: "other" } } };
     prisma.user.findUnique.mockResolvedValue({ id: "cl000000000000000000000003", username: "bob", displayName: null });
-    await gateway.handleConnection(target);
+    await connect(target);
     await gateway.handleRtcOffer(client, {
       channelId, targetUserId: "cl000000000000000000000003", offer: { type: "offer", sdp: "sdp" },
     });

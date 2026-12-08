@@ -2,7 +2,7 @@ import {
   WebSocketGateway,
   WebSocketServer,
   SubscribeMessage,
-  OnGatewayConnection,
+  OnGatewayInit,
   OnGatewayDisconnect,
   ConnectedSocket,
   MessageBody,
@@ -22,7 +22,7 @@ import { sendDmSchema, editDmSchema, socketPayloadSchemas } from "@bridge/types"
   },
   namespace: "/dm",
 })
-export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class DmGateway implements OnGatewayInit, OnGatewayDisconnect {
   @WebSocketServer() server!: Server;
   private readonly logger = new Logger(DmGateway.name);
   private socketToUser = new Map<string, string>();
@@ -83,36 +83,35 @@ export class DmGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly prisma: PrismaService,
   ) {}
 
-  async handleConnection(client: Socket) {
-    try {
-      const token =
-        (client.handshake.auth as Record<string, string> | undefined)?.token ||
-        client.handshake.headers?.authorization?.replace("Bearer ", "");
+  /** Authenticate in middleware so no event can arrive before registration. */
+  afterInit(server: Server) {
+    server.use((client, next) => {
+      this.authenticate(client).then(
+        () => next(),
+        () => next(new Error("Unauthorized")),
+      );
+    });
+  }
 
-      if (!token) {
-        client.disconnect();
-        return;
-      }
+  private async authenticate(client: Socket) {
+    const token =
+      (client.handshake.auth as Record<string, string> | undefined)?.token ||
+      client.handshake.headers?.authorization?.replace("Bearer ", "");
+    if (!token) throw new Error("Missing token");
 
-      const payload = this.jwtService.verify(token);
-      const user = await this.prisma.user.findUnique({
-        where: { id: payload.sub },
-        select: { id: true },
-      });
-      if (!user) {
-        client.disconnect();
-        return;
-      }
+    const payload = this.jwtService.verify(token);
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { id: true },
+    });
+    if (!user) throw new Error("Unknown user");
 
-      this.socketToUser.set(client.id, user.id);
-      const connections = this.userToSocket.get(user.id) ?? new Set<string>();
-      connections.add(client.id);
-      this.userToSocket.set(user.id, connections);
-      this.clients.set(client.id, client);
-      this.logger.log(`DM socket connected: ${user.id}`);
-    } catch {
-      client.disconnect();
-    }
+    this.socketToUser.set(client.id, user.id);
+    const connections = this.userToSocket.get(user.id) ?? new Set<string>();
+    connections.add(client.id);
+    this.userToSocket.set(user.id, connections);
+    this.clients.set(client.id, client);
+    this.logger.log(`DM socket connected: ${user.id}`);
   }
 
   handleDisconnect(client: Socket) {

@@ -2,7 +2,7 @@ import {
   WebSocketGateway,
   WebSocketServer,
   SubscribeMessage,
-  OnGatewayConnection,
+  OnGatewayInit,
   OnGatewayDisconnect,
   ConnectedSocket,
   MessageBody,
@@ -32,7 +32,7 @@ interface VoiceUser {
   },
   namespace: "/chat",
 })
-export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class ChatGateway implements OnGatewayInit, OnGatewayDisconnect {
   @WebSocketServer() server!: Server;
   private readonly logger = new Logger(ChatGateway.name);
   private userMap = new Map<string, { userId: string; username: string; displayName: string | null }>();
@@ -120,41 +120,43 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly prisma: PrismaService,
   ) {}
 
-  async handleConnection(client: Socket) {
-    try {
-      const token =
-        (client.handshake.auth as Record<string, string>)?.token ||
-        client.handshake.headers?.authorization?.replace("Bearer ", "");
+  /**
+   * Authenticate in Socket.IO middleware so a socket only reaches "connect"
+   * once it is registered. Authenticating in handleConnection let clients emit
+   * events before registration finished, and those events were silently dropped.
+   */
+  afterInit(server: Server) {
+    server.use((client, next) => {
+      this.authenticate(client).then(
+        () => next(),
+        () => next(new Error("Unauthorized")),
+      );
+    });
+  }
 
-      if (!token) {
-        client.disconnect();
-        return;
-      }
+  private async authenticate(client: Socket) {
+    const token =
+      (client.handshake.auth as Record<string, string>)?.token ||
+      client.handshake.headers?.authorization?.replace("Bearer ", "");
+    if (!token) throw new Error("Missing token");
 
-      const payload = this.jwtService.verify(token);
-      const user = await this.prisma.user.findUnique({
-        where: { id: payload.sub },
-        select: { id: true, username: true, displayName: true },
-      });
+    const payload = this.jwtService.verify(token);
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { id: true, username: true, displayName: true },
+    });
+    if (!user) throw new Error("Unknown user");
 
-      if (!user) {
-        client.disconnect();
-        return;
-      }
-
-      this.userMap.set(client.id, {
-        userId: user.id,
-        username: user.username,
-        displayName: user.displayName,
-      });
-      const connections = this.userToSocket.get(user.id) ?? new Set<string>();
-      connections.add(client.id);
-      this.userToSocket.set(user.id, connections);
-      this.clients.set(client.id, client);
-      this.logger.log(`Connected: ${user.username}`);
-    } catch {
-      client.disconnect();
-    }
+    this.userMap.set(client.id, {
+      userId: user.id,
+      username: user.username,
+      displayName: user.displayName,
+    });
+    const connections = this.userToSocket.get(user.id) ?? new Set<string>();
+    connections.add(client.id);
+    this.userToSocket.set(user.id, connections);
+    this.clients.set(client.id, client);
+    this.logger.log(`Connected: ${user.username}`);
   }
 
   handleDisconnect(client: Socket) {
