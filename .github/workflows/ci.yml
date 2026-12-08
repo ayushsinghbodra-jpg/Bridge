@@ -61,6 +61,15 @@ jobs:
       - run: npm run build
       - run: npm test
 
+      - name: Regression scripts
+        run: |
+          npm run test:security-unit
+          npm run test:homepage
+          npm run test:local-ports
+          npm run test:startup
+          npm run test:workspace
+          npm run check:shared-types
+
       - name: Integration tests (real Postgres)
         env:
           TEST_DATABASE_URL: postgresql://bridge:bridge_test@localhost:5433/bridge_test
