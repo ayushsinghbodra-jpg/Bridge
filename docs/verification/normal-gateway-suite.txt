@@ -1,0 +1,57 @@
+FAIL server apps/server/src/message/message/chat.gateway.security.spec.ts
+  ● Test suite failed to run
+
+    apps/server/src/message/message/chat.gateway.ts:9:8 - error TS2307: Cannot find module '@nestjs/websockets' or its corresponding type declarations.
+
+    9 } from "@nestjs/websockets";
+             ~~~~~~~~~~~~~~~~~~~~
+    apps/server/src/message/message/chat.gateway.ts:10:24 - error TS2307: Cannot find module '@nestjs/common' or its corresponding type declarations.
+
+    10 import { Logger } from "@nestjs/common";
+                              ~~~~~~~~~~~~~~~~
+    apps/server/src/message/message/chat.gateway.ts:11:28 - error TS2307: Cannot find module '@nestjs/jwt' or its corresponding type declarations.
+
+    11 import { JwtService } from "@nestjs/jwt";
+                                  ~~~~~~~~~~~~~
+    apps/server/src/message/message/chat.gateway.ts:12:37 - error TS2307: Cannot find module 'socket.io' or its corresponding type declarations.
+
+    12 import type { Server, Socket } from "socket.io";
+                                           ~~~~~~~~~~~
+    apps/server/src/message/message/chat.gateway.ts:15:10 - error TS2305: Module '"@bridge/types"' has no exported member 'socketPayloadSchemas'.
+
+    15 import { socketPayloadSchemas } from "@bridge/types";
+                ~~~~~~~~~~~~~~~~~~~~
+    apps/server/src/message/message/chat.gateway.ts:72:39 - error TS2339: Property 'channel' does not exist on type 'PrismaService'.
+
+    72     const channel = await this.prisma.channel.findUnique({ where: { id: channelId } });
+                                             ~~~~~~~
+    apps/server/src/message/message/chat.gateway.ts:78:38 - error TS2339: Property 'member' does not exist on type 'PrismaService'.
+
+    78     const member = await this.prisma.member.findUnique({
+                                            ~~~~~~
+    apps/server/src/message/message/chat.gateway.ts:94:63 - error TS18048: 'participants' is possibly 'undefined'.
+
+    94     if (participants?.get(userId)?.socketId !== client.id || !participants.has(targetUserId) || targetUserId === userId) return null;
+                                                                     ~~~~~~~~~~~~
+    apps/server/src/message/message/chat.gateway.ts:95:37 - error TS18048: 'participants' is possibly 'undefined'.
+
+    95     const target = this.clients.get(participants.get(targetUserId)!.socketId);
+                                           ~~~~~~~~~~~~
+    apps/server/src/message/message/chat.gateway.ts:135:38 - error TS2339: Property 'user' does not exist on type 'PrismaService'.
+
+    135       const user = await this.prisma.user.findUnique({
+                                             ~~~~
+    apps/server/src/message/message/chat.gateway.ts:261:40 - error TS2339: Property 'message' does not exist on type 'PrismaService'.
+
+    261       const stored = await this.prisma.message.findUnique({ where: { id: data.messageId }, select: { channelId: true } });
+                                               ~~~~~~~
+    apps/server/src/message/message/chat.gateway.ts:281:40 - error TS2339: Property 'message' does not exist on type 'PrismaService'.
+
+    281       const stored = await this.prisma.message.findUnique({ where: { id: data.messageId }, select: { channelId: true } });
+                                               ~~~~~~~
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        1.072 s
+Ran all test suites within paths "apps/server/src/message/message/chat.gateway.security.spec.ts".

@@ -51,7 +51,7 @@ export class ReactionService {
                     payload: { messageId, emoji },
                 });
             } catch {
-                
+                // Analytics is best-effort and must never fail a committed reaction.
             }
 
             return { ...reaction, channelId: message.channelId };
@@ -83,7 +83,7 @@ export class ReactionService {
                     payload: { messageId, emoji },
                 });
             } catch {
-                
+                // Analytics is best-effort and must never fail a committed reaction.
             }
 
             return { messageId, userId, emoji, channelId: message.channelId };
@@ -115,4 +115,4 @@ export class ReactionService {
 
         return Array.from(grouped.values());
     }
-}
+}

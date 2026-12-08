@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
-import { HttpException, HttpStatus, BadRequestException, NotFoundException } from '@nestjs/common';
+import { HttpException, HttpStatus, BadRequestException } from '@nestjs/common';
 import { ArgumentsHost } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';

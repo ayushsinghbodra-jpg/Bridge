@@ -49,23 +49,39 @@ async function request<T>(path : string , options : RequestInit = {}) : Promise<
 
   const token = getAccessToken();
 
-  const response = await fetch(url, {
-    ...options,
-    headers : {
-      "Content-Type" : "application/json",
-      ...(token ? {Authorization : `Bearer ${token}`} : {}),
-      ...options.headers,
-    },
-  });
-
-  if(!response.ok){
-    const body = await response.json().catch(()=>({
-      message : "Request Failed"
-    }));
-    throw new ApiError(response.status, body.message ?? "Request Failed", body.errors);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers,
+      },
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") throw error;
+    throw new ApiError(0, "Cannot connect to the Bridge server. Please make sure the backend is running.");
   }
 
-  return response.json() as Promise<T>;
+  if (response.status === 204) return undefined as T;
+  const contentType = response.headers?.get("content-type");
+  if (contentType && !contentType.toLowerCase().includes("json")) {
+    throw new ApiError(response.status, "Unexpected server response. Check that the API address points to the Bridge backend.");
+  }
+
+  const body = await response.json().catch(() => {
+    throw new ApiError(response.status, "The Bridge server returned an invalid response. Please try again.");
+  });
+  if (!response.ok) {
+    const message = typeof body?.message === "string"
+      ? body.message
+      : Array.isArray(body?.message)
+        ? body.message.filter((part: unknown) => typeof part === "string").join(", ")
+        : "Request Failed";
+    throw new ApiError(response.status, message, body?.errors);
+  }
+  return body as T;
 };
 
 

@@ -1,0 +1,439 @@
+
+> test:security-unit
+> node scripts/security-regression.test.cjs
+
+TAP version 13
+# Subtest: nonmember cannot subscribe to text messages
+ok 1 - nonmember cannot subscribe to text messages
+  ---
+  duration_ms: 167.071436
+  ...
+# Subtest: nonmember cannot inject typing
+ok 2 - nonmember cannot inject typing
+  ---
+  duration_ms: 0.297564
+  ...
+# Subtest: nonmember cannot join voice
+ok 3 - nonmember cannot join voice
+  ---
+  duration_ms: 0.267192
+  ...
+# Subtest: nonmember cannot inspect voice state
+ok 4 - nonmember cannot inspect voice state
+  ---
+  duration_ms: 0.179507
+  ...
+# Subtest: nonmember cannot send screen-share notifications
+ok 5 - nonmember cannot send screen-share notifications
+  ---
+  duration_ms: 0.1611
+  ...
+# Subtest: offer requires both peers in the same authorized voice room
+ok 6 - offer requires both peers in the same authorized voice room
+  ---
+  duration_ms: 2.074621
+  ...
+# Subtest: editing routes to the stored channel, not a forged channel ID
+ok 7 - editing routes to the stored channel, not a forged channel ID
+  ---
+  duration_ms: 0.767719
+  ...
+# Subtest: malformed channel IDs are rejected before room joins
+ok 8 - malformed channel IDs are rejected before room joins
+  ---
+  duration_ms: 0.436141
+  ...
+# Subtest: members can still join authorized channels
+ok 9 - members can still join authorized channels
+  ---
+  duration_ms: 0.294171
+  ...
+# Subtest: revoking access evicts every tab before acknowledgement
+ok 10 - revoking access evicts every tab before acknowledgement
+  ---
+  duration_ms: 0.654431
+  ...
+# Subtest: closing one tab does not lose the remaining tab during revocation
+ok 11 - closing one tab does not lose the remaining tab during revocation
+  ---
+  duration_ms: 0.300623
+  ...
+# Subtest: only VOICE channels accept voice participation
+ok 12 - only VOICE channels accept voice participation
+  ---
+  duration_ms: 0.168088
+  ...
+# Subtest: removed authors cannot edit old messages
+ok 13 - removed authors cannot edit old messages
+  ---
+  duration_ms: 17.763109
+  ...
+# Subtest: removed authors cannot delete old messages
+ok 14 - removed authors cannot delete old messages
+  ---
+  duration_ms: 0.276035
+  ...
+# Subtest: current moderators may delete another member's message
+ok 15 - current moderators may delete another member's message
+  ---
+  duration_ms: 0.186861
+  ...
+# Subtest: ordinary members cannot delete another member's message
+ok 16 - ordinary members cannot delete another member's message
+  ---
+  duration_ms: 0.197517
+  ...
+# Subtest: socket schemas bound content, IDs, descriptions and pagination
+ok 17 - socket schemas bound content, IDs, descriptions and pagination
+  ---
+  duration_ms: 1.629699
+  ...
+# Subtest: private servers cannot be joined without an invite
+ok 18 - private servers cannot be joined without an invite
+  ---
+  duration_ms: 10.908712
+  ...
+# Subtest: DM typing requires current participation
+ok 19 - DM typing requires current participation
+  ---
+  duration_ms: 16.743836
+  ...
+# Subtest: required mention failure rolls back message creation
+ok 20 - required mention failure rolls back message creation
+  ---
+  duration_ms: 0.58386
+  ...
+# Subtest: message and required mentions share one transaction
+ok 21 - message and required mentions share one transaction
+  ---
+  duration_ms: 0.368462
+  ...
+# Subtest: optional analytics failure cannot turn a committed send into an error
+ok 22 - optional analytics failure cannot turn a committed send into an error
+  ---
+  duration_ms: 0.21004
+  ...
+# Subtest: editing replaces mention records in the same transaction
+ok 23 - editing replaces mention records in the same transaction
+  ---
+  duration_ms: 0.401322
+  ...
+# Subtest: only one concurrent claimant can take the last invite use
+ok 24 - only one concurrent claimant can take the last invite use
+  ---
+  duration_ms: 13.954229
+  ...
+# Subtest: authorized voice peers can signal, but a non-owning tab cannot
+ok 25 - authorized voice peers can signal, but a non-owning tab cannot
+  ---
+  duration_ms: 0.73473
+  ...
+# Subtest: voice signaling rechecks target membership rather than trusting cached presence
+ok 26 - voice signaling rechecks target membership rather than trusting cached presence
+  ---
+  duration_ms: 0.463133
+  ...
+# Subtest: removing a DM participant immediately evicts their subscribed connection
+ok 27 - removing a DM participant immediately evicts their subscribed connection
+  ---
+  duration_ms: 20.526496
+  ...
+# Subtest: channel history: rejects a missing cursor before querying a page
+not ok 28 - channel history: rejects a missing cursor before querying a page
+  ---
+  duration_ms: 0.694422
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:389:3'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:391:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: channel history: rejects a cursor from another resource scope
+not ok 29 - channel history: rejects a cursor from another resource scope
+  ---
+  duration_ms: 0.515863
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:394:3'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:396:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: channel history: accepts an existing cursor in its own scope
+not ok 30 - channel history: accepts an existing cursor in its own scope
+  ---
+  duration_ms: 1.20798
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:399:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:402:12)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: channel history: first page needs no cursor lookup
+ok 31 - channel history: first page needs no cursor lookup
+  ---
+  duration_ms: 0.34704
+  ...
+# Subtest: DM history: rejects a missing cursor before querying a page
+not ok 32 - DM history: rejects a missing cursor before querying a page
+  ---
+  duration_ms: 0.543929
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:389:3'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:391:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: DM history: rejects a cursor from another resource scope
+not ok 33 - DM history: rejects a cursor from another resource scope
+  ---
+  duration_ms: 0.326048
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:394:3'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:396:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: DM history: accepts an existing cursor in its own scope
+not ok 34 - DM history: accepts an existing cursor in its own scope
+  ---
+  duration_ms: 0.4156
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:399:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:402:12)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: DM history: first page needs no cursor lookup
+ok 35 - DM history: first page needs no cursor lookup
+  ---
+  duration_ms: 0.251824
+  ...
+# Subtest: pins: rejects a missing cursor before querying a page
+not ok 36 - pins: rejects a missing cursor before querying a page
+  ---
+  duration_ms: 12.548247
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:389:3'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:391:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: pins: rejects a cursor from another resource scope
+not ok 37 - pins: rejects a cursor from another resource scope
+  ---
+  duration_ms: 0.141691
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:394:3'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:396:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: pins: accepts an existing cursor in its own scope
+not ok 38 - pins: accepts an existing cursor in its own scope
+  ---
+  duration_ms: 0.201994
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:399:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:402:12)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: pins: first page needs no cursor lookup
+ok 39 - pins: first page needs no cursor lookup
+  ---
+  duration_ms: 0.074051
+  ...
+# Subtest: audit logs: rejects a missing cursor before querying a page
+not ok 40 - audit logs: rejects a missing cursor before querying a page
+  ---
+  duration_ms: 7.939958
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:389:3'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:391:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: audit logs: rejects a cursor from another resource scope
+not ok 41 - audit logs: rejects a cursor from another resource scope
+  ---
+  duration_ms: 0.201876
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:394:3'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:396:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: audit logs: accepts an existing cursor in its own scope
+not ok 42 - audit logs: accepts an existing cursor in its own scope
+  ---
+  duration_ms: 0.120614
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:399:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:402:12)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: audit logs: first page needs no cursor lookup
+ok 43 - audit logs: first page needs no cursor lookup
+  ---
+  duration_ms: 0.058664
+  ...
+# Subtest: server discovery: rejects a missing cursor before querying a page
+not ok 44 - server discovery: rejects a missing cursor before querying a page
+  ---
+  duration_ms: 10.701928
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:389:3'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:391:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: server discovery: rejects a cursor from another resource scope
+not ok 45 - server discovery: rejects a cursor from another resource scope
+  ---
+  duration_ms: 0.189519
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:394:3'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:396:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: server discovery: accepts an existing cursor in its own scope
+not ok 46 - server discovery: accepts an existing cursor in its own scope
+  ---
+  duration_ms: 0.121102
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:399:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:402:12)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+# Subtest: server discovery: first page needs no cursor lookup
+ok 47 - server discovery: first page needs no cursor lookup
+  ---
+  duration_ms: 0.047452
+  ...
+1..47
+# tests 47
+# suites 0
+# pass 32
+# fail 15
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 324.418832

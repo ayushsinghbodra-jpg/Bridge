@@ -1,3 +1,4 @@
+import { joinWithInvite } from "../utils/invite-helpers";
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';
 import { INestApplication } from '@nestjs/common';
 import * as argon2 from 'argon2';
@@ -5,21 +6,18 @@ import { createTestApp } from '../utils/test-app';
 import { testDb, clearTestDb } from '../utils/test-db';
 import { MessageService } from '../../src/message/message/message.service';
 import { ServerService } from '../../src/server/server.service';
-import { MemberService } from '../../src/server/member.service';
 import { ChannelService } from '../../src/channel/channel/channel.service';
 
 describe('Message Service Integration', () => {
   let app: INestApplication;
   let messageService: MessageService;
   let serverService: ServerService;
-  let memberService: MemberService;
   let channelService: ChannelService;
 
   beforeAll(async () => {
     app = await createTestApp();
     messageService = app.get(MessageService);
     serverService = app.get(ServerService);
-    memberService = app.get(MemberService);
     channelService = app.get(ChannelService);
   });
 
@@ -90,7 +88,7 @@ describe('Message Service Integration', () => {
     );
 
     // Add taggedUser as member so mention resolves
-    await memberService.join(server.id, taggedUser.id);
+    await joinWithInvite(app, server.id, owner.id, taggedUser.id);
 
     const channel = await channelService.create(
       server.id,

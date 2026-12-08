@@ -1,0 +1,146 @@
+TAP version 13
+# Subtest: nonmember cannot subscribe to text messages
+ok 1 - nonmember cannot subscribe to text messages
+  ---
+  duration_ms: 227.146697
+  ...
+# Subtest: nonmember cannot inject typing
+ok 2 - nonmember cannot inject typing
+  ---
+  duration_ms: 0.514012
+  ...
+# Subtest: nonmember cannot join voice
+ok 3 - nonmember cannot join voice
+  ---
+  duration_ms: 0.425257
+  ...
+# Subtest: nonmember cannot inspect voice state
+ok 4 - nonmember cannot inspect voice state
+  ---
+  duration_ms: 0.303066
+  ...
+# Subtest: nonmember cannot send screen-share notifications
+ok 5 - nonmember cannot send screen-share notifications
+  ---
+  duration_ms: 0.187988
+  ...
+# Subtest: offer requires both peers in the same authorized voice room
+ok 6 - offer requires both peers in the same authorized voice room
+  ---
+  duration_ms: 0.651031
+  ...
+# Subtest: editing routes to the stored channel, not a forged channel ID
+ok 7 - editing routes to the stored channel, not a forged channel ID
+  ---
+  duration_ms: 2.352075
+  ...
+# Subtest: malformed channel IDs are rejected before room joins
+ok 8 - malformed channel IDs are rejected before room joins
+  ---
+  duration_ms: 0.447106
+  ...
+# Subtest: members can still join authorized channels
+ok 9 - members can still join authorized channels
+  ---
+  duration_ms: 0.28759
+  ...
+# Subtest: revoking access evicts every tab before acknowledgement
+ok 10 - revoking access evicts every tab before acknowledgement
+  ---
+  duration_ms: 0.695667
+  ...
+# Subtest: closing one tab does not lose the remaining tab during revocation
+ok 11 - closing one tab does not lose the remaining tab during revocation
+  ---
+  duration_ms: 0.296396
+  ...
+# Subtest: only VOICE channels accept voice participation
+ok 12 - only VOICE channels accept voice participation
+  ---
+  duration_ms: 0.155151
+  ...
+# Subtest: removed authors cannot edit old messages
+ok 13 - removed authors cannot edit old messages
+  ---
+  duration_ms: 24.162829
+  ...
+# Subtest: removed authors cannot delete old messages
+ok 14 - removed authors cannot delete old messages
+  ---
+  duration_ms: 0.382191
+  ...
+# Subtest: current moderators may delete another member's message
+ok 15 - current moderators may delete another member's message
+  ---
+  duration_ms: 0.272211
+  ...
+# Subtest: ordinary members cannot delete another member's message
+ok 16 - ordinary members cannot delete another member's message
+  ---
+  duration_ms: 0.416103
+  ...
+# Subtest: socket schemas bound content, IDs, descriptions and pagination
+ok 17 - socket schemas bound content, IDs, descriptions and pagination
+  ---
+  duration_ms: 3.404281
+  ...
+# Subtest: private servers cannot be joined without an invite
+ok 18 - private servers cannot be joined without an invite
+  ---
+  duration_ms: 20.622174
+  ...
+# Subtest: DM typing requires current participation
+ok 19 - DM typing requires current participation
+  ---
+  duration_ms: 27.970334
+  ...
+# Subtest: required mention failure rolls back message creation
+ok 20 - required mention failure rolls back message creation
+  ---
+  duration_ms: 0.832678
+  ...
+# Subtest: message and required mentions share one transaction
+ok 21 - message and required mentions share one transaction
+  ---
+  duration_ms: 0.567234
+  ...
+# Subtest: optional analytics failure cannot turn a committed send into an error
+ok 22 - optional analytics failure cannot turn a committed send into an error
+  ---
+  duration_ms: 0.245771
+  ...
+# Subtest: editing replaces mention records in the same transaction
+ok 23 - editing replaces mention records in the same transaction
+  ---
+  duration_ms: 0.333873
+  ...
+# Subtest: only one concurrent claimant can take the last invite use
+not ok 24 - only one concurrent claimant can take the last invite use
+  ---
+  duration_ms: 16.418647
+  location: '/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:275:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/scripts/security-regression.test.cjs:298:10)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:527:7)
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 23
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 354.958336

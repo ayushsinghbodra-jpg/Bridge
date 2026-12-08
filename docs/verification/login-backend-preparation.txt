@@ -1,0 +1,16 @@
+
+> @bridge/server@1.0.0 predev
+> prisma generate --schema prisma/schema.prisma && node ../../scripts/verify-prisma-client.cjs && tsc -b ../../packages/types ../../packages/contracts ../../packages/utils ../../packages/constants ../../packages/logger ../../packages/config
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Bridge cannot start: Prisma Client has not been generated for this schema.
+Missing models: User, Session, PasswordResetToken, Server, Member, Invite, Channel, Message, PinnedMessage, CustomEmoji, AuditLog, AnalyticsEvent, ConversationParticipant, DirectMessage, Conversation, Friendship, Reaction, Mention
+From the repository root, run: npx prisma generate --schema apps/server/prisma/schema.prisma
+npm error Lifecycle script `predev` failed with error:
+npm error code 1
+npm error path /run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/apps/server
+npm error workspace @bridge/server@1.0.0
+npm error location /run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/apps/server
+npm error command failed
+npm error command sh -c prisma generate --schema prisma/schema.prisma && node ../../scripts/verify-prisma-client.cjs && tsc -b ../../packages/types ../../packages/contracts ../../packages/utils ../../packages/constants ../../packages/logger ../../packages/config

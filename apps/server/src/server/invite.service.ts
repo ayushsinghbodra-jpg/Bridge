@@ -79,42 +79,31 @@ export class InviteService {
   }
 
   async useInvite(code: string, userId: string): Promise<MemberResponse> {
-    const invite = await this.prisma.invite.findUnique({
-      where: { code },
-      include: { server: true },
+    const { member, invite } = await this.prisma.$transaction(async (tx) => {
+      const invite = await tx.invite.findUnique({ where: { code } });
+      if (!invite) throw new NotFoundException("Invite not found or expired");
+
+      const existing = await tx.member.findUnique({
+        where: { userId_serverId: { userId, serverId: invite.serverId } },
+      });
+      if (existing) throw new BadRequestException("You are already a member of this server");
+
+      // PostgreSQL locks and rechecks this conditional UPDATE for concurrent claims.
+      // The increment and member creation commit together; a failed create rolls back the claim.
+      const claimed = await tx.$executeRaw`
+        UPDATE "invites" SET "uses" = "uses" + 1
+        WHERE "id" = ${invite.id}
+          AND ("max_uses" IS NULL OR "uses" < "max_uses")
+          AND ("expires_at" IS NULL OR "expires_at" > clock_timestamp())
+      `;
+      if (claimed !== 1) throw new BadRequestException("Invite has expired or reached maximum uses");
+
+      const member = await tx.member.create({
+        data: { userId, serverId: invite.serverId, role: "MEMBER" },
+        include: { user: { select: { id: true, username: true, displayName: true, avatarUrl: true } } },
+      });
+      return { member, invite };
     });
-
-    if (!invite) throw new NotFoundException("Invite not found or expired");
-    if (invite.expiresAt && invite.expiresAt < new Date()) {
-      throw new BadRequestException("Invite has expired");
-    }
-    if (invite.maxUses && invite.uses >= invite.maxUses) {
-      throw new BadRequestException("Invite has reached maximum uses");
-    }
-
-    const existing = await this.prisma.member.findUnique({
-      where: { userId_serverId: { userId, serverId: invite.serverId } },
-    });
-    if (existing) throw new BadRequestException("You are already a member of this server");
-
-    const [member] = await this.prisma.$transaction([
-      this.prisma.member.create({
-        data: {
-          userId,
-          serverId: invite.serverId,
-          role: "MEMBER",
-        },
-        include: {
-          user: {
-            select: { id: true, username: true, displayName: true, avatarUrl: true },
-          },
-        },
-      }),
-      this.prisma.invite.update({
-        where: { id: invite.id },
-        data: { uses: { increment: 1 } },
-      }),
-    ]);
 
     this.analytics.track("invite_used", {
       userId,

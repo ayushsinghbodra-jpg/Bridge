@@ -27,7 +27,6 @@ const useServer = () => {
     setMembers,
     addMember,
     removeMember,
-    setInvites,
     addInvite,
     setDiscoverServers,
     appendDiscoverServers,
@@ -133,10 +132,10 @@ const useServer = () => {
     [withLoading]
   );
 
-  const useInvite = useCallback(
+  const joinWithInvite = useCallback(
     (code: string) =>
       withLoading(async () => {
-        const member = await serverService.useInvite(code);
+        const member = await serverService.joinWithInvite(code);
         addMember(member);
         return member;
       }),
@@ -173,9 +172,9 @@ const useServer = () => {
     leaveServer,
     createInvite,
     getInviteByCode,
-    useInvite,
+    joinWithInvite,
     discoverMore,
   };
 };
 
-export default useServer;
+export default useServer;

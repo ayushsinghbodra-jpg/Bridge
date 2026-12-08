@@ -1,0 +1,95 @@
+
+> test
+> turbo run test
+
+• Packages in scope: @bridge/admin, @bridge/analytics, @bridge/config, @bridge/constants, @bridge/contracts, @bridge/docs, @bridge/logger, @bridge/server, @bridge/types, @bridge/ui, @bridge/utils, @bridge/web, @bridge/worker
+• Running test in 13 packages
+• Remote caching disabled
+@bridge/web:test: cache miss, executing 60511a054097a67c
+@bridge/logger:test: cache miss, executing 8c4ed9408db6ede7
+@bridge/utils:test: cache miss, executing 5dff5b3dc08a7311
+@bridge/worker:test: cache miss, executing c7a3c6a233321250
+@bridge/server:test: cache miss, executing dca096963b58cc58
+@bridge/admin:test: cache miss, executing cc3fdf5e92f2dbc6
+@bridge/constants:test: cache miss, executing 70b81c32a329673d
+@bridge/config:test: cache miss, executing 19a6fb553007e60e
+@bridge/ui:test: cache miss, executing 69ca37764ade7a38
+@bridge/analytics:test: cache miss, executing 344f462835fe65a8
+@bridge/server:test: 
+@bridge/server:test: > @bridge/server@1.0.0 test
+@bridge/server:test: > jest --config jest.config.ts
+@bridge/server:test: 
+@bridge/constants:test: 
+@bridge/constants:test: > @bridge/constants@1.0.0 test
+@bridge/constants:test: > jest --passWithNoTests
+@bridge/constants:test: 
+@bridge/config:test: 
+@bridge/config:test: > @bridge/config@1.0.0 test
+@bridge/config:test: > jest --passWithNoTests
+@bridge/config:test: 
+@bridge/worker:test: 
+@bridge/worker:test: > @bridge/worker@1.0.0 test
+@bridge/worker:test: > echo 'No testable functionality yet' && exit 0
+@bridge/worker:test: 
+@bridge/logger:test: 
+@bridge/logger:test: > @bridge/logger@1.0.0 test
+@bridge/logger:test: > jest --passWithNoTests
+@bridge/logger:test: 
+@bridge/worker:test: No testable functionality yet
+@bridge/analytics:test: 
+@bridge/analytics:test: > @bridge/analytics@1.0.0 test
+@bridge/analytics:test: > jest --passWithNoTests
+@bridge/analytics:test: 
+@bridge/types:test: cache miss, executing 8d384bcf7b8b7f35
+@bridge/admin:test: 
+@bridge/admin:test: > @bridge/admin@1.0.0 test
+@bridge/admin:test: > echo 'No testable functionality yet' && exit 0
+@bridge/admin:test: 
+@bridge/admin:test: No testable functionality yet
+@bridge/utils:test: 
+@bridge/utils:test: > @bridge/utils@1.0.0 test
+@bridge/utils:test: > jest --passWithNoTests
+@bridge/utils:test: 
+@bridge/contracts:test: cache miss, executing 21843dc508254ab5
+@bridge/ui:test: 
+@bridge/ui:test: > @bridge/ui@1.0.0 test
+@bridge/ui:test: > jest --passWithNoTests
+@bridge/ui:test: 
+@bridge/web:test: 
+@bridge/web:test: > @bridge/web@1.0.0 test
+@bridge/web:test: > jest --passWithNoTests
+@bridge/web:test: 
+@bridge/contracts:test: 
+@bridge/contracts:test: > @bridge/contracts@1.0.0 test
+@bridge/contracts:test: > jest --passWithNoTests
+@bridge/contracts:test: 
+@bridge/types:test: 
+@bridge/types:test: > @bridge/types@1.0.0 test
+@bridge/types:test: > jest --passWithNoTests
+@bridge/types:test: 
+@bridge/web:test: Error: Jest: Failed to parse the TypeScript config file /run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/apps/web/jest.config.ts
+@bridge/web:test:   TSError: ⨯ Unable to compile TypeScript:
+@bridge/web:test: jest.config.ts(2,22): error TS2307: Cannot find module 'next/jest' or its corresponding type declarations.
+@bridge/web:test: 
+@bridge/web:test:     at readConfigFileAndSetRootDir (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/node_modules/jest-config/build/index.js:2373:13)
+@bridge/web:test:     at async readInitialOptions (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/node_modules/jest-config/build/index.js:1190:13)
+@bridge/web:test:     at async readConfig (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/node_modules/jest-config/build/index.js:957:7)
+@bridge/web:test:     at async readConfigs (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/node_modules/jest-config/build/index.js:1211:26)
+@bridge/web:test:     at async runCLI (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/node_modules/@jest/core/build/index.js:1420:7)
+@bridge/web:test:     at async Object.run (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/node_modules/jest-cli/build/index.js:665:9)
+@bridge/web:test: npm error Lifecycle script `test` failed with error:
+@bridge/web:test: npm error code 1
+@bridge/web:test: npm error path /run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/apps/web
+@bridge/web:test: npm error workspace @bridge/web@1.0.0
+@bridge/web:test: npm error location /run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/apps/web
+@bridge/web:test: npm error command failed
+@bridge/web:test: npm error command sh -c jest --passWithNoTests
+@bridge/web:test: ERROR: command finished with error: command (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/apps/web) /home/ayushkumarsingh/.local/node/bin/npm run test exited (1)
+@bridge/web#test: command (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/apps/web) /home/ayushkumarsingh/.local/node/bin/npm run test exited (1)
+
+ Tasks:    2 successful, 12 total
+Cached:    0 cached, 12 total
+  Time:    9.016s 
+Failed:    @bridge/web#test
+
+ ERROR  run failed: command  exited (1)

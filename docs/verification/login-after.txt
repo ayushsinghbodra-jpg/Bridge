@@ -1,0 +1,10 @@
+
+> @bridge/web@1.0.0 test
+> jest --passWithNoTests --runInBand --runTestsByPath src/services/services.spec.ts src/features/auth/auth-forms.spec.tsx
+
+
+Test Suites: 2 passed, 2 total
+Tests:       17 passed, 17 total
+Snapshots:   0 total
+Time:        4.314 s
+Ran all test suites within paths "src/services/services.spec.ts", "src/features/auth/auth-forms.spec.tsx".

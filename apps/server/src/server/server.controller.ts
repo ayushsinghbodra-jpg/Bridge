@@ -1,3 +1,4 @@
+import { resourceIdSchema, paginationSchema } from "@bridge/types";
 import {
   Controller,
   Get,
@@ -44,8 +45,8 @@ export class ServerController {
   }
 
   @Get("discover")
-  async discover(@Query("cursor") cursor?: string, @Query("take") take?: string) {
-    return this.serverService.listPublic(cursor, take ? parseInt(take, 10) : 20);
+  async discover(@Query("cursor", new ZodValidationPipe(resourceIdSchema.optional())) cursor?: string, @Query("take", new ZodValidationPipe(paginationSchema.shape.take.default(20))) take?: number) {
+    return this.serverService.listPublic(cursor, take);
   }
 
   @Get(":id")

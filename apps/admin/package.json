@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "type-check": "tsc --noEmit",
-    "lint": "eslint src/**/*.{ts,tsx}",
+    "lint": "eslint src --no-error-on-unmatched-pattern",
     "test": "echo 'No testable functionality yet' && exit 0"
   },
   "dependencies": {

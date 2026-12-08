@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect } from "react";
-import type { User } from "@bridge/types";
 import useAuthStore from "@/store/authStore";
 import * as authService from "@/services/api/auth.service";
 import { getAccessToken, clearTokens } from "@/services/storage/authStorage";
@@ -74,4 +73,4 @@ const useAuth = () => {
   };
 };
 
-export default useAuth;
+export default useAuth;

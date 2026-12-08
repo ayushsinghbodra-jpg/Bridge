@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from "@nestjs/common";
+import { Injectable, Logger, NotFoundException, ForbiddenException, BadRequestException } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { AnalyticsService } from "../../analytics/analytics.service";
 import { MembershipService } from "../../common/membership.service";
@@ -16,6 +16,7 @@ const REPLY_TO_SELECT = {
 
 @Injectable()
 export class MessageService {
+  private readonly logger = new Logger(MessageService.name);
   constructor(
     private readonly prisma: PrismaService,
     private readonly analytics: AnalyticsService,
@@ -39,24 +40,27 @@ async send(channelId: string, authorId: string, content: string, replyToId?: str
       await this.assertValidReplyTarget(replyToId, channelId);
     }
 
-    const message = await this.prisma.message.create({
-      data: { channelId, authorId, content, replyToId },
-      include: {
-        author: {
-          select: { id: true, username: true, displayName: true, avatarUrl: true },
+    const { message, mentionedUserIds } = await this.prisma.$transaction(async (tx) => {
+      const message = await tx.message.create({
+        data: { channelId, authorId, content, replyToId },
+        include: {
+          author: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
+          replyTo: { select: REPLY_TO_SELECT },
         },
-        replyTo: { select: REPLY_TO_SELECT },
-      },
+      });
+      const mentions = await this.mentionServices.processMentions(content, channelId, message.id, tx);
+      return { message, mentionedUserIds: mentions.map((mention) => mention.userId) };
     });
 
-    this.analytics.track("message_sent", {
-      userId: authorId,
-      serverId: channel.serverId,
-      payload: { channelId, messageId: message.id, replyToId: replyToId ?? null },
-    });
-
-    const mentions = await this.mentionServices.processMentions(content, channelId, message.id);
-    const mentionedUserIds = mentions.map((m) => m.userId);
+    try {
+      this.analytics.track("message_sent", {
+        userId: authorId,
+        serverId: channel.serverId,
+        payload: { channelId, messageId: message.id, replyToId: replyToId ?? null },
+      });
+    } catch (error) {
+      this.logger.warn("Message committed but optional analytics failed", error);
+    }
 
     return this.toResponse(message, mentionedUserIds);
   }
@@ -74,6 +78,15 @@ async send(channelId: string, authorId: string, content: string, replyToId?: str
 
   async list(channelId: string, userId: string, cursor?: string, take = 50): Promise<MessagePage> {
     await this.membership.assertMemberForChannel(channelId, userId);
+
+    if (cursor) {
+      const anchor = await this.prisma.message.findUnique({
+        where: { id: cursor }, select: { channelId: true },
+      });
+      if (!anchor || anchor.channelId !== channelId) {
+        throw new BadRequestException("Invalid cursor for this resource");
+      }
+    }
 
     const messages = await this.prisma.message.findMany({
       where: { channelId, deleted: false },
@@ -104,24 +117,34 @@ async send(channelId: string, authorId: string, content: string, replyToId?: str
       include: { author: { select: { id: true, username: true, displayName: true, avatarUrl: true } } },
     });
     if (!message) throw new NotFoundException("Message not found");
+    await this.membership.assertMemberForChannel(message.channelId, userId);
     if (message.authorId !== userId) throw new ForbiddenException("You can only edit your own messages");
 
-    const updated = await this.prisma.message.update({
-      where: { id: messageId },
-      data: { content, editedAt: new Date() },
-      include: {
-        author: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
-        replyTo: { select: REPLY_TO_SELECT },
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.message.update({
+        where: { id: messageId },
+        data: { content, editedAt: new Date() },
+        include: {
+          author: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
+          replyTo: { select: REPLY_TO_SELECT },
+        },
+      });
+      await tx.mention.deleteMany({ where: { messageId } });
+      const mentions = await this.mentionServices.processMentions(content, message.channelId, messageId, tx);
+      return this.toResponse(updated, mentions.map((mention) => mention.userId));
     });
-
-    return this.toResponse(updated);
   }
 
   async delete(messageId: string, userId: string): Promise<void> {
     const message = await this.prisma.message.findUnique({ where: { id: messageId } });
     if (!message) throw new NotFoundException("Message not found");
-    if (message.authorId !== userId) throw new ForbiddenException("You can only delete your own messages");
+    const serverId = await this.membership.assertMemberForChannel(message.channelId, userId);
+    if (message.authorId !== userId) {
+      const member = await this.prisma.member.findUnique({ where: { userId_serverId: { userId, serverId } } });
+      if (!member || !["OWNER", "ADMIN", "MODERATOR"].includes(member.role)) {
+        throw new ForbiddenException("Only the author or a moderator can delete this message");
+      }
+    }
 
     await this.prisma.message.update({
       where: { id: messageId },

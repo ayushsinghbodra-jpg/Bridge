@@ -10,6 +10,7 @@ import type {
   DmResponse,
   ReplyToDm,
 } from "@bridge/types";
+import { conversationRevocations } from "../../common/access-revocations";
 import { REPLY_SNIPPET_MAX_LENGTH } from "./dm.constants";
 
 const USER_SELECT = {
@@ -178,6 +179,15 @@ export class DmService {
   ): Promise<DmPage> {
     await this.assertParticipant(conversationId, userId);
 
+    if (cursor) {
+      const anchor = await this.prisma.directMessage.findUnique({
+        where: { id: cursor }, select: { conversationId: true },
+      });
+      if (!anchor || anchor.conversationId !== conversationId) {
+        throw new BadRequestException("Invalid cursor for this resource");
+      }
+    }
+
     const messages = await this.prisma.directMessage.findMany({
       where: { conversationId, deleted: false },
       include: {
@@ -337,6 +347,7 @@ export class DmService {
     await this.prisma.conversationParticipant.delete({
       where: { conversationId_userId: { conversationId, userId: targetUserId } },
     });
+    await conversationRevocations.revoke(conversationId, targetUserId);
   }
 
   // ── Helpers ────────────────────────────────────────────────────

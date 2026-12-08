@@ -1,3 +1,4 @@
+import { resourceIdSchema, paginationSchema } from "@bridge/types";
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from "@nestjs/common";
 import { DmService } from "./dm.service";
 import { JwtAuthGuard } from "../../auth/guards/jwt-auth.guard";
@@ -28,14 +29,14 @@ export class DmController {
   listMessages(
     @Param("conversationId") conversationId: string,
     @CurrentUser("id") userId: string,
-    @Query("cursor") cursor?: string,
-    @Query("take") take?: string,
+    @Query("cursor", new ZodValidationPipe(resourceIdSchema.optional())) cursor?: string,
+    @Query("take", new ZodValidationPipe(paginationSchema.shape.take.default(50))) take?: number,
   ) {
     return this.dmService.listMessages(
       conversationId,
       userId,
       cursor,
-      take ? Math.min(parseInt(take, 10), 100) : 50,
+      take,
     );
   }
 

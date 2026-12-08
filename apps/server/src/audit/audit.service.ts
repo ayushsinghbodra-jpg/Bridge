@@ -1,4 +1,4 @@
-import { Injectable, Logger, ForbiddenException } from "@nestjs/common";
+import { Injectable, Logger, ForbiddenException, BadRequestException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import type { AuditAction } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
@@ -34,6 +34,15 @@ export class AuditLogService {
     await this.assertAdminOrOwner(serverId, userId);
 
     const safeTake = Math.max(1, Math.min(take, AUDIT_LOGS_MAX_TAKE));
+
+    if (cursor) {
+      const anchor = await this.prisma.auditLog.findUnique({
+        where: { id: cursor }, select: { serverId: true },
+      });
+      if (!anchor || anchor.serverId !== serverId) {
+        throw new BadRequestException("Invalid cursor for this resource");
+      }
+    }
 
     const logs = await this.prisma.auditLog.findMany({
       where: { serverId },

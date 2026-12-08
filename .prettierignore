@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+.next
+.next-cache
+.turbo
+.cache
+.swc
+coverage
+package-lock.json
+*.html

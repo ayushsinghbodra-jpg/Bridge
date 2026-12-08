@@ -8,6 +8,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { AnalyticsService } from "../analytics/analytics.service";
 import { AuditLogService } from "../audit/audit.service";
 import { MembershipService } from "../common/membership.service";
+import { accessRevocations } from "../common/access-revocations";
 import type { MemberResponse } from "@bridge/types";
 
 @Injectable()
@@ -53,6 +54,8 @@ export class MemberService {
     const server = await this.prisma.server.findUnique({ where: { id: serverId } });
     if (!server) throw new NotFoundException("Server not found");
 
+    if (server.visibility === "PRIVATE") throw new ForbiddenException("Use an invitation to join a private server");
+
     const existing = await this.prisma.member.findUnique({
       where: { userId_serverId: { userId, serverId } },
     });
@@ -94,6 +97,8 @@ export class MemberService {
     await this.prisma.member.delete({
       where: { id: member.id },
     });
+
+    await accessRevocations.revoke(serverId, userId);
 
     this.analytics.track("member_left", { userId, serverId });
 
@@ -147,6 +152,8 @@ export class MemberService {
     }
 
     await this.prisma.member.delete({ where: { id: target.id } });
+
+    await accessRevocations.revoke(serverId, targetUserId);
 
     this.auditLog.log(serverId, actorUserId, "MEMBER_KICKED", targetUserId);
   }

@@ -49,7 +49,7 @@ export async function getInviteByCode(code: string): Promise<InviteResponse> {
   return api.get<InviteResponse>(`/invites/${code}`);
 }
 
-export async function useInvite(code: string): Promise<MemberResponse> {
+export async function joinWithInvite(code: string): Promise<MemberResponse> {
   return api.post<MemberResponse>(`/invites/${code}/use`, {});
 }
 

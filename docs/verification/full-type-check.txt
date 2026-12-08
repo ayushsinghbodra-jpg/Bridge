@@ -1,0 +1,116 @@
+
+> type-check
+> turbo run type-check
+
+• Packages in scope: @bridge/admin, @bridge/analytics, @bridge/config, @bridge/constants, @bridge/contracts, @bridge/docs, @bridge/logger, @bridge/server, @bridge/types, @bridge/ui, @bridge/utils, @bridge/web, @bridge/worker
+• Running type-check in 13 packages
+• Remote caching disabled
+@bridge/docs:type-check: cache miss, executing a24e919fda3ae3a1
+@bridge/config:type-check: cache miss, executing c184b900193ddb6c
+@bridge/server:type-check: cache miss, executing 4a34fde827c01cee
+@bridge/constants:type-check: cache miss, executing eed64dce7f384ca1
+@bridge/analytics:type-check: cache miss, executing 666a5c8359e525ad
+@bridge/logger:type-check: cache miss, executing da85dd7e3dfd4108
+@bridge/worker:type-check: cache miss, executing d46a7d1b7559a3ab
+@bridge/admin:type-check: cache miss, executing 4184c1032f18041a
+@bridge/utils:type-check: cache miss, executing 68626907e49e5ffa
+@bridge/web:type-check: cache miss, executing e97bb832c057dd6c
+@bridge/config:type-check: 
+@bridge/config:type-check: > @bridge/config@1.0.0 type-check
+@bridge/config:type-check: > tsc -p tsconfig.json --noEmit
+@bridge/config:type-check: 
+@bridge/constants:type-check: 
+@bridge/constants:type-check: > @bridge/constants@1.0.0 type-check
+@bridge/constants:type-check: > tsc -p tsconfig.json --noEmit
+@bridge/constants:type-check: 
+@bridge/admin:type-check: 
+@bridge/admin:type-check: > @bridge/admin@1.0.0 type-check
+@bridge/admin:type-check: > tsc --noEmit
+@bridge/admin:type-check: 
+@bridge/analytics:type-check: 
+@bridge/analytics:type-check: > @bridge/analytics@1.0.0 type-check
+@bridge/analytics:type-check: > tsc -p tsconfig.json --noEmit
+@bridge/analytics:type-check: 
+@bridge/docs:type-check: 
+@bridge/docs:type-check: > @bridge/docs@1.0.0 type-check
+@bridge/docs:type-check: > echo 'Documentation only'
+@bridge/docs:type-check: 
+@bridge/web:type-check: 
+@bridge/web:type-check: > @bridge/web@1.0.0 type-check
+@bridge/web:type-check: > tsc --noEmit
+@bridge/web:type-check: 
+@bridge/docs:type-check: Documentation only
+@bridge/server:type-check: 
+@bridge/server:type-check: > @bridge/server@1.0.0 type-check
+@bridge/server:type-check: > tsc --noEmit
+@bridge/server:type-check: 
+@bridge/contracts:type-check: cache miss, executing 7742ee9b1bdd24b5
+@bridge/worker:type-check: 
+@bridge/worker:type-check: > @bridge/worker@1.0.0 type-check
+@bridge/worker:type-check: > tsc --noEmit
+@bridge/worker:type-check: 
+@bridge/utils:type-check: 
+@bridge/utils:type-check: > @bridge/utils@1.0.0 type-check
+@bridge/utils:type-check: > tsc -p tsconfig.json --noEmit
+@bridge/utils:type-check: 
+@bridge/logger:type-check: 
+@bridge/logger:type-check: > @bridge/logger@1.0.0 type-check
+@bridge/logger:type-check: > tsc -p tsconfig.json --noEmit
+@bridge/logger:type-check: 
+@bridge/contracts:type-check: 
+@bridge/contracts:type-check: > @bridge/contracts@1.0.0 type-check
+@bridge/contracts:type-check: > tsc -p tsconfig.json --noEmit
+@bridge/contracts:type-check: 
+@bridge/ui:type-check: cache miss, executing 30732874fcc3dacc
+@bridge/types:type-check: cache miss, executing a52c60a0d74d047a
+@bridge/ui:type-check: 
+@bridge/ui:type-check: > @bridge/ui@1.0.0 type-check
+@bridge/ui:type-check: > tsc -p tsconfig.json --noEmit
+@bridge/ui:type-check: 
+@bridge/types:type-check: 
+@bridge/types:type-check: > @bridge/types@1.0.0 type-check
+@bridge/types:type-check: > tsc -p tsconfig.json --noEmit
+@bridge/types:type-check: 
+@bridge/logger:type-check: error TS2688: Cannot find type definition file for 'body-parser'.
+@bridge/logger:type-check:   The file is in the program because:
+@bridge/logger:type-check:     Entry point for implicit type library 'body-parser'
+@bridge/logger:type-check: error TS2688: Cannot find type definition file for 'cors'.
+@bridge/logger:type-check:   The file is in the program because:
+@bridge/logger:type-check:     Entry point for implicit type library 'cors'
+@bridge/logger:type-check: error TS2688: Cannot find type definition file for 'express-serve-static-core'.
+@bridge/logger:type-check:   The file is in the program because:
+@bridge/logger:type-check:     Entry point for implicit type library 'express-serve-static-core'
+@bridge/logger:type-check: error TS2688: Cannot find type definition file for 'jsonwebtoken'.
+@bridge/logger:type-check:   The file is in the program because:
+@bridge/logger:type-check:     Entry point for implicit type library 'jsonwebtoken'
+@bridge/logger:type-check: error TS2688: Cannot find type definition file for 'passport'.
+@bridge/logger:type-check:   The file is in the program because:
+@bridge/logger:type-check:     Entry point for implicit type library 'passport'
+@bridge/logger:type-check: error TS2688: Cannot find type definition file for 'passport-jwt'.
+@bridge/logger:type-check:   The file is in the program because:
+@bridge/logger:type-check:     Entry point for implicit type library 'passport-jwt'
+@bridge/logger:type-check: error TS2688: Cannot find type definition file for 'passport-strategy'.
+@bridge/logger:type-check:   The file is in the program because:
+@bridge/logger:type-check:     Entry point for implicit type library 'passport-strategy'
+@bridge/logger:type-check: error TS2688: Cannot find type definition file for 'validator'.
+@bridge/logger:type-check:   The file is in the program because:
+@bridge/logger:type-check:     Entry point for implicit type library 'validator'
+@bridge/logger:type-check: error TS2688: Cannot find type definition file for 'ws'.
+@bridge/logger:type-check:   The file is in the program because:
+@bridge/logger:type-check:     Entry point for implicit type library 'ws'
+@bridge/logger:type-check: npm error Lifecycle script `type-check` failed with error:
+@bridge/logger:type-check: npm error code 2
+@bridge/logger:type-check: npm error path /run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/packages/logger
+@bridge/logger:type-check: npm error workspace @bridge/logger@1.0.0
+@bridge/logger:type-check: npm error location /run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/packages/logger
+@bridge/logger:type-check: npm error command failed
+@bridge/logger:type-check: npm error command sh -c tsc -p tsconfig.json --noEmit
+@bridge/logger:type-check: ERROR: command finished with error: command (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/packages/logger) /home/ayushkumarsingh/.local/node/bin/npm run type-check exited (2)
+@bridge/logger#type-check: command (/run/media/ayushkumarsingh/Windows-SSD1/Projects/Discord_clone/Bridge/packages/logger) /home/ayushkumarsingh/.local/node/bin/npm run type-check exited (2)
+
+ Tasks:    4 successful, 13 total
+Cached:    0 cached, 13 total
+  Time:    6.753s 
+Failed:    @bridge/logger#type-check
+
+ ERROR  run failed: command  exited (2)

@@ -55,7 +55,8 @@ describe('Validate Env Variables', () => {
       const parsed = serverEnvSchema.parse(validServerEnv);
       expect(parsed.PORT).toBe(3000);
       expect(parsed.NODE_ENV).toBe('development');
-      expect(parsed.JWT_ACESS_EXPRESS_IN).toBe('15m');
+      expect(parsed.JWT_ACCESS_EXPIRES_IN).toBe('15m');
+      expect(parsed.FRONTEND_URL).toBe('http://localhost:3101');
       expect(parsed.JWT_REFRESH_EXPIRES_IN).toBe('7d');
     });
 
@@ -76,7 +77,7 @@ describe('Validate Env Variables', () => {
     });
 
     it('should reject when required DATABASE_URL is missing', () => {
-      const { DATABASE_URL, ...missingDb } = validServerEnv;
+      const { DATABASE_URL: _omitted, ...missingDb } = validServerEnv;
       expect(serverEnvSchema.safeParse(missingDb).success).toBe(false);
     });
   });
@@ -85,7 +86,7 @@ describe('Validate Env Variables', () => {
     it('should validate valid web URLs', () => {
       const validWeb = {
         NEXT_PUBLIC_API_URL: 'http://localhost:3000/api',
-        NEXT_PUBLIC_WS_URL: 'http://localhost:3000',
+        NEXT_PUBLIC_SOCKET_URL: 'http://localhost:3000',
       };
       const parsed = webEnvSchema.parse(validWeb);
       expect(parsed.NEXT_PUBLIC_API_URL).toBe('http://localhost:3000/api');
@@ -94,7 +95,7 @@ describe('Validate Env Variables', () => {
     it('should reject invalid non-URL values', () => {
       const invalidWeb = {
         NEXT_PUBLIC_API_URL: 'not-a-valid-url',
-        NEXT_PUBLIC_WS_URL: 'http://localhost:3000',
+        NEXT_PUBLIC_SOCKET_URL: 'http://localhost:3000',
       };
       expect(webEnvSchema.safeParse(invalidWeb).success).toBe(false);
     });

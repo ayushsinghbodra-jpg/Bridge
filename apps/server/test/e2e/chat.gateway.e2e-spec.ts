@@ -1,3 +1,4 @@
+import { joinWithInvite } from "../utils/invite-helpers";
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';
 import { INestApplication } from '@nestjs/common';
 import type { Socket } from 'socket.io-client';
@@ -39,6 +40,7 @@ describe('Chat Gateway E2E', () => {
   });
 
   beforeEach(async () => {
+    for (const socket of activeSockets.splice(0)) socket.disconnect();
     await clearTestDb();
     userAlice = await registerAndLoginUser(app);
     userBob = await registerAndLoginUser(app);
@@ -50,8 +52,7 @@ describe('Chat Gateway E2E', () => {
     serverId = server.id;
 
     // Add Bob to server
-    const memberService = app.get(MemberService);
-    await memberService.join(serverId, userBob.id);
+    await joinWithInvite(app, serverId, userAlice.id, userBob.id);
 
     const channel = await channelService.create(
       serverId,
@@ -113,10 +114,7 @@ describe('Chat Gateway E2E', () => {
       new Promise<void>((r) => socketBob.on('connect', () => r())),
     ]);
 
-    socketAlice.emit('channel:join', { channelId });
-    socketBob.emit('channel:join', { channelId });
-
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await Promise.all([joined(socketAlice), joined(socketBob)]);
 
     const typingPromise = waitForEvent<{ userId: string }>(socketBob, 'typing:start');
 
@@ -125,4 +123,54 @@ describe('Chat Gateway E2E', () => {
     const typingData = await typingPromise;
     expect(typingData.userId).toBe(userAlice.id);
   });
+  async function connected(user: TestUser) {
+    const socket = createSocketClient(baseUrl, '/chat', user.token);
+    activeSockets.push(socket);
+    await new Promise<void>((resolve, reject) => {
+      socket.once('connect', resolve);
+      socket.once('connect_error', reject);
+    });
+    return socket;
+  }
+
+  async function joined(socket: Socket) {
+    const ready = waitForEvent(socket, 'channel:joined');
+    socket.emit('channel:join', { channelId });
+    await ready;
+  }
+
+  it('rejects outsider subscriptions, typing, voice and signaling', async () => {
+    const outsider = await registerAndLoginUser(app);
+    const socket = await connected(outsider);
+    for (const [event, payload] of [
+      ['channel:join', { channelId }],
+      ['typing:start', { channelId }],
+      ['voice:join', { channelId }],
+      ['rtc:offer', { channelId, targetUserId: userAlice.id, offer: { type: 'offer', sdp: 'test' } }],
+    ] as const) {
+      const denied = waitForEvent<{ message: string }>(socket, 'error');
+      socket.emit(event, payload);
+      expect((await denied).message).toBe('Channel access denied');
+    }
+  });
+
+  it('evicts both member tabs on kick and stops live delivery', async () => {
+    const owner = await connected(userAlice);
+    const firstTab = await connected(userBob);
+    const secondTab = await connected(userBob);
+    await Promise.all([joined(owner), joined(firstTab), joined(secondTab)]);
+    const firstRevoked = waitForEvent(firstTab, 'access:revoked');
+    const secondRevoked = waitForEvent(secondTab, 'access:revoked');
+    await app.get(MemberService).kick(serverId, userBob.id, userAlice.id);
+    await Promise.all([firstRevoked, secondRevoked]);
+    const received: unknown[] = [];
+    firstTab.on('message:new', message => received.push(message));
+    secondTab.on('message:new', message => received.push(message));
+    const ownerEcho = waitForEvent(owner, 'message:new');
+    owner.emit('message:send', { channelId, content: 'Members only after removal' });
+    await ownerEcho;
+    await new Promise(resolve => setTimeout(resolve, 100));
+    expect(received).toEqual([]);
+  });
+
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
-import { NotFoundException, ForbiddenException, BadRequestException, ConflictException } from '@nestjs/common';
+import { ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PinningService } from './pinning.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AnalyticsService } from '../analytics/analytics.service';
@@ -43,7 +43,7 @@ describe('PinningService', () => {
         id: 'pin-1',
         channelId: 'ch-1',
         messageId: 'msg-1',
-        pinnedById: 'u-mod',
+        pinnedBy: 'u-mod',
         createdAt: new Date(),
         message: {
           id: 'msg-1',
@@ -51,11 +51,12 @@ describe('PinningService', () => {
           createdAt: new Date(),
           author: { id: 'u-1', username: 'alice', displayName: 'Alice', avatarUrl: null },
         },
-        pinnedBy: { id: 'u-mod', username: 'mod', displayName: 'Mod', avatarUrl: null },
+        pinnedByUser: { id: 'u-mod', username: 'mod', displayName: 'Mod', avatarUrl: null },
       });
 
       const pin = await service.pin('ch-1', 'msg-1', 'u-mod');
       expect(pin.id).toBe('pin-1');
+      expect(pin.pinnedBy.id).toBe('u-mod');
       expect(mockAnalytics.track).toHaveBeenCalledWith('message_pinned', expect.any(Object));
     });
 
