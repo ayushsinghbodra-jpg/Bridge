@@ -9,7 +9,7 @@
     "start": "next start -p 3101",
     "preview": "next start -p 3101",
     "type-check": "tsc --noEmit",
-    "lint": "eslint src/**/*.{ts,tsx}",
+    "lint": "eslint src --no-error-on-unmatched-pattern",
     "test": "jest --passWithNoTests"
   },
   "dependencies": {

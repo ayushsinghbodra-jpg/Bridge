@@ -11,7 +11,7 @@
     "build": "tsc",
     "start": "node dist/main.js",
     "type-check": "tsc --noEmit",
-    "lint": "eslint src/**/*.ts",
+    "lint": "eslint src --no-error-on-unmatched-pattern",
     "test": "jest --config jest.config.ts",
     "test:watch": "jest --config jest.config.ts --watch",
     "test:cov": "jest --config jest.config.ts --coverage",
