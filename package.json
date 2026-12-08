@@ -16,7 +16,10 @@
     "test:local-ports": "node scripts/local-ports.test.cjs",
     "test:startup": "node scripts/prisma-client-check.test.cjs",
     "test:workspace": "node scripts/workspace-resolution.test.cjs",
-    "check:shared-types": "node scripts/check-shared-types.cjs"
+    "check:shared-types": "node scripts/check-shared-types.cjs",
+    "prepare": "husky",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@commitlint/cli": "20.2.0",
@@ -44,5 +47,10 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "socket.io": "^4.8.3"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,cjs}": [
+      "eslint --max-warnings=0 --no-warn-ignored"
+    ]
   }
 }
