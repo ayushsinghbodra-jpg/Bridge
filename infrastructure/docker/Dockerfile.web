@@ -50,9 +50,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
-COPY --from=build --chown=bridge:bridge /app/apps/web/app/.next-cache/web/standalone/apps/web ./apps/web
-COPY --from=build --chown=bridge:bridge /app/apps/web/app/.next-cache/web/static ./.next/static
-COPY --from=build --chown=bridge:bridge /app/apps/web/public ./public
+# The standalone bundle is self-contained (its node_modules sits beside apps/web);
+# static assets and public/ are not traced into it and are copied alongside.
+COPY --from=build --chown=bridge:bridge /app/apps/web/.next-cache/web/standalone ./
+COPY --from=build --chown=bridge:bridge /app/apps/web/.next-cache/web/static ./apps/web/.next-cache/web/static
+COPY --from=build --chown=bridge:bridge /app/apps/web/public ./apps/web/public
 
 EXPOSE 3000
 
