@@ -11,7 +11,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     await this.$disconnect();
   }
 
-  async enableShutdownHooks(app: any) {
+  async enableShutdownHooks(_app: unknown) {
     const shutdown = async () => {
       await this.$disconnect();
       process.exit(0);

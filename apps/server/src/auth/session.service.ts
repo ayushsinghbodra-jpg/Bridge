@@ -1,6 +1,5 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { parseDurationToDate } from "../common/parse-duration";
 

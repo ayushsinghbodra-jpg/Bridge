@@ -13,7 +13,7 @@ export default function ServerSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
-  const { servers, fetchServers, createServer, useInvite, isLoading, error } = useServer();
+  const { servers, fetchServers, createServer, joinWithInvite, isLoading, error } = useServer();
   const [createOpen, setCreateOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -152,7 +152,7 @@ export default function ServerSidebar() {
         isOpen={joinOpen}
         onClose={() => setJoinOpen(false)}
         onJoined={() => void fetchServers()}
-        onJoin={(inviteCode) => useInvite(inviteCode)}
+        onJoin={(inviteCode) => joinWithInvite(inviteCode)}
         isLoading={isLoading}
         error={error}
       />

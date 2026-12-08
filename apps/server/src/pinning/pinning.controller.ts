@@ -1,6 +1,6 @@
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe";
 import { resourceIdSchema, paginationSchema } from "@bridge/types";
-import { Controller, Get, Post, Delete, Body, Param, Query, UseGuards } from "@nestjs/common";
+import { Controller, Get, Post, Delete, Param, Query, UseGuards } from "@nestjs/common";
 import { PinningService } from "./pinning.service";
 import { ChatGateway } from "../message/message/chat.gateway";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";

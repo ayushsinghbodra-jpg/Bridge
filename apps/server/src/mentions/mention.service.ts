@@ -39,10 +39,10 @@ export class MentionServices {
 
         for(const user of users) {
             try {
-                const isMember =await this.membership.assertMemberForChannel(channelId,user.id);
+                await this.membership.assertMemberForChannel(channelId,user.id);
                 memberIds.push(user.id);
             } catch {
-
+                // Not a member of this channel: ignore the mention instead of failing the message.
             }
         }
 

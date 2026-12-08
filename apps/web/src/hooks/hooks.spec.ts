@@ -3,8 +3,6 @@ import useAuth from './useAuth';
 import useServer from './useServer';
 import useAuthStore from '@/store/authStore';
 import useServerStore from '@/store/serverStore';
-import * as authService from '@/services/api/auth.service';
-import * as serverService from '@/services/api/server.service';
 
 const mockLogin = jest.fn();
 const mockLogout = jest.fn();
@@ -27,7 +25,7 @@ jest.mock('@/services/api/server.service', () => ({
   leaveServer: jest.fn(),
   createInvite: jest.fn(),
   getInviteByCode: jest.fn(),
-  useInvite: jest.fn(),
+  joinWithInvite: jest.fn(),
   discoverServers: jest.fn(),
 }));
 

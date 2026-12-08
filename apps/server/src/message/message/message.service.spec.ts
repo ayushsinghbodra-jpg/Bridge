@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
-import { NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { ForbiddenException, BadRequestException } from '@nestjs/common';
 import { MessageService } from './message.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AnalyticsService } from '../../analytics/analytics.service';
