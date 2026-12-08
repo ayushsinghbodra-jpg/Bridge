@@ -65,4 +65,4 @@ export class SessionService {
   async revokeAllForUser(userId: string): Promise<void> {
     await this.prisma.session.deleteMany({ where: { userId } });
   }
-}
+}

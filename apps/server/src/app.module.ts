@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
+import { serverEnvSchema, validateEnv } from "@bridge/config";
 import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
 import { APP_GUARD } from "@nestjs/core";
 import { PrismaModule } from "./prisma/prisma.module";
@@ -17,7 +18,11 @@ import { AuditLogModule } from "./audit/audit.module";
 import { DmModule } from "./dm/dm/dm.module";
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    // Fail fast on boot if required environment variables are missing or malformed.
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validate: (env) => validateEnv(serverEnvSchema, env),
+    }),
     ThrottlerModule.forRoot([
       { name: "short", ttl: 1000, limit: 5 },
       { name: "medium", ttl: 10000, limit: 30 },

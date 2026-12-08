@@ -20,7 +20,9 @@
     "type-check": "tsc -p tsconfig.json --noEmit",
     "test": "jest --passWithNoTests"
   },
-  "dependencies": {},
+  "dependencies": {
+    "zod": "^4.4.3"
+  },
   "devDependencies": {
     "typescript": "^5.9.3"
   }
