@@ -18,6 +18,7 @@
     "test:workspace": "node scripts/workspace-resolution.test.cjs",
     "check:shared-types": "node scripts/check-shared-types.cjs",
     "test:integration": "bash scripts/test-integration.sh",
+    "postinstall": "node scripts/postinstall.cjs",
     "prepare": "husky",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

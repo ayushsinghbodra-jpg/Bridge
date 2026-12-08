@@ -56,9 +56,6 @@ jobs:
 
       - run: npm ci
 
-      - name: Generate Prisma client
-        run: npx prisma generate --schema apps/server/prisma/schema.prisma
-
       - run: npm run lint
       - run: npm run type-check
       - run: npm run build
