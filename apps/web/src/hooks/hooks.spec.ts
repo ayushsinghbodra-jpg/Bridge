@@ -6,9 +6,9 @@ import useServerStore from '@/store/serverStore';
 import * as authService from '@/services/api/auth.service';
 import * as serverService from '@/services/api/server.service';
 
-const mockLogin = jest.fn<any>();
-const mockLogout = jest.fn<any>();
-const mockCreateServer = jest.fn<any>();
+const mockLogin = jest.fn();
+const mockLogout = jest.fn();
+const mockCreateServer = jest.fn();
 
 jest.mock('@/services/api/auth.service', () => ({
   login: (...args: any[]) => mockLogin(...args),
@@ -123,7 +123,7 @@ describe('Frontend Custom Hooks', () => {
       const { result } = renderHook(() => useServer());
 
       await act(async () => {
-        await result.current.createServer({ name: 'React Hook Guild' });
+        await result.current.createServer({ name: 'React Hook Guild', visibility: 'public' });
       });
 
       expect(result.current.servers.length).toBe(1);
@@ -136,7 +136,7 @@ describe('Frontend Custom Hooks', () => {
       const { result } = renderHook(() => useServer());
 
       await act(async () => {
-        await result.current.createServer({ name: 'Failing Guild' });
+        await result.current.createServer({ name: 'Failing Guild', visibility: 'public' });
       });
 
       expect(result.current.error).toBe('Server error');

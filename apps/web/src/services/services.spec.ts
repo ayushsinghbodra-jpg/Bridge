@@ -75,7 +75,7 @@ describe('Frontend Services and Storage', () => {
 
   describe('api client error handling', () => {
     it('reports an unreachable API as a connection error', async () => {
-      global.fetch = jest.fn<any>().mockRejectedValue(new TypeError('Failed to fetch')) as any;
+      global.fetch = jest.fn<(...args: any[]) => Promise<any>>().mockRejectedValue(new TypeError('Failed to fetch')) as any;
       await expect(api.post('/auth/login', { email: 'user@example.test', password: 'test-only' })).rejects.toMatchObject({
         name: 'ApiError', status: 0,
         message: 'Cannot connect to the Bridge server. Please make sure the backend is running.',
@@ -83,8 +83,8 @@ describe('Frontend Services and Storage', () => {
     });
 
     it('reports HTML from another service instead of attempting to log in', async () => {
-      const json = jest.fn<any>();
-      global.fetch = jest.fn<any>().mockResolvedValue({
+      const json = jest.fn<(...args: any[]) => Promise<any>>();
+      global.fetch = jest.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
         ok: true, status: 200, headers: { get: () => 'text/html; charset=utf-8' }, json,
       }) as any;
       await expect(api.post('/auth/login', {})).rejects.toMatchObject({
@@ -95,7 +95,7 @@ describe('Frontend Services and Storage', () => {
     });
 
     it('reports invalid JSON as an API response error', async () => {
-      global.fetch = jest.fn<any>().mockResolvedValue({
+      global.fetch = jest.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
         ok: true, status: 200, headers: { get: () => 'application/json' },
         json: () => Promise.reject(new SyntaxError('Invalid JSON')),
       }) as any;
@@ -106,19 +106,19 @@ describe('Frontend Services and Storage', () => {
 
     it('preserves cancelled requests instead of displaying a connection error', async () => {
       const cancelled = new DOMException('Cancelled', 'AbortError');
-      global.fetch = jest.fn<any>().mockRejectedValue(cancelled) as any;
+      global.fetch = jest.fn<(...args: any[]) => Promise<any>>().mockRejectedValue(cancelled) as any;
       await expect(api.get('/auth/me')).rejects.toBe(cancelled);
     });
 
     it('accepts a successful response without a body', async () => {
-      const json = jest.fn<any>();
-      global.fetch = jest.fn<any>().mockResolvedValue({ ok: true, status: 204, json }) as any;
+      const json = jest.fn<(...args: any[]) => Promise<any>>();
+      global.fetch = jest.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({ ok: true, status: 204, json }) as any;
       await expect(api.delete('/resource')).resolves.toBeUndefined();
       expect(json).not.toHaveBeenCalled();
     });
 
     it('preserves validation messages supplied as an array', async () => {
-      global.fetch = jest.fn<any>().mockResolvedValue({
+      global.fetch = jest.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
         ok: false, status: 400, json: () => Promise.resolve({ message: ['Email is invalid', 'Password is required'] }),
       }) as any;
       await expect(api.post('/auth/login', {})).rejects.toMatchObject({
@@ -127,7 +127,7 @@ describe('Frontend Services and Storage', () => {
     });
 
     it('preserves a real invalid-credentials response', async () => {
-      global.fetch = jest.fn<any>().mockResolvedValue({
+      global.fetch = jest.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
         ok: false, status: 401, headers: { get: () => 'application/json' },
         json: () => Promise.resolve({ message: 'Invalid credentials' }),
       }) as any;
@@ -137,7 +137,7 @@ describe('Frontend Services and Storage', () => {
     });
 
     it('should throw ApiError with status and message when fetch fails', async () => {
-      const mockFetch = jest.fn<any>().mockResolvedValue({
+      const mockFetch = jest.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
         ok: false,
         status: 400,
         json: () => Promise.resolve({ message: 'Validation error', errors: [{ field: 'name', message: 'Required' }] }),
