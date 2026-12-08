@@ -6,21 +6,18 @@ import { createTestApp } from '../utils/test-app';
 import { testDb, clearTestDb } from '../utils/test-db';
 import { MessageService } from '../../src/message/message/message.service';
 import { ServerService } from '../../src/server/server.service';
-import { MemberService } from '../../src/server/member.service';
 import { ChannelService } from '../../src/channel/channel/channel.service';
 
 describe('Message Service Integration', () => {
   let app: INestApplication;
   let messageService: MessageService;
   let serverService: ServerService;
-  let memberService: MemberService;
   let channelService: ChannelService;
 
   beforeAll(async () => {
     app = await createTestApp();
     messageService = app.get(MessageService);
     serverService = app.get(ServerService);
-    memberService = app.get(MemberService);
     channelService = app.get(ChannelService);
   });
 

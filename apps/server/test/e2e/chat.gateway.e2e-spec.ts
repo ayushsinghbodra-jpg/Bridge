@@ -52,7 +52,6 @@ describe('Chat Gateway E2E', () => {
     serverId = server.id;
 
     // Add Bob to server
-    const memberService = app.get(MemberService);
     await joinWithInvite(app, serverId, userAlice.id, userBob.id);
 
     const channel = await channelService.create(
@@ -115,10 +114,7 @@ describe('Chat Gateway E2E', () => {
       new Promise<void>((r) => socketBob.on('connect', () => r())),
     ]);
 
-    socketAlice.emit('channel:join', { channelId });
-    socketBob.emit('channel:join', { channelId });
-
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await Promise.all([joined(socketAlice), joined(socketBob)]);
 
     const typingPromise = waitForEvent<{ userId: string }>(socketBob, 'typing:start');
 

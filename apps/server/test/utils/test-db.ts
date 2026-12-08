@@ -1,9 +1,10 @@
 import { PrismaClient } from '@prisma/client';
+import { resolveTestDatabaseUrl } from '../test-env';
 
 const testDb = new PrismaClient({
   datasources: {
     db: {
-      url: process.env.DATABASE_URL || 'postgresql://bridge:password@localhost:5432/bridge_test',
+      url: resolveTestDatabaseUrl(),
     },
   },
 });

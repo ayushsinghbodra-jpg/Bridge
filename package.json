@@ -17,6 +17,7 @@
     "test:startup": "node scripts/prisma-client-check.test.cjs",
     "test:workspace": "node scripts/workspace-resolution.test.cjs",
     "check:shared-types": "node scripts/check-shared-types.cjs",
+    "test:integration": "bash scripts/test-integration.sh",
     "prepare": "husky",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
